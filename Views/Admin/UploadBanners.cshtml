@@ -1,37 +1,123 @@
-﻿@model SRVIndia.Models.MainBanners;
-
+@model SRVIndia.Models.MainBanners
+@using SRVIndia.Security
+@inject IPermissionService Permissions
 @{
-    ViewData["Title"] = "MainBanners";
+    var canEdit = await Permissions.CanEditAsync(AdminPages.Banners);
+    ViewData["Title"] = "Banners";
+    ViewData["Subtitle"] = "Home page slider images";
+    ViewData["BackUrl"] = Url.Action("Dashboard");
+    var banners = ViewBag.Banners as List<MainBanners> ?? new List<MainBanners>();
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card shadow">
-                <div class="card-header bg-dark text-white">
-                    <h4 class="mb-0">Upload New Banner</h4>
-                </div>
-                <div class="card-body">
-                    <form asp-action="UploadBanners" method="post" enctype="multipart/form-data">
-                        
-                        <div class="mb-3">
-                            <label class="form-label">Banner Title</label>
-                            <input asp-for="BannerTitle" class="form-control" placeholder="Enter title..." required />
-                        </div>
+@if (!canEdit)
+{
+    <partial name="_ReadOnlyNotice" />
+}
 
-                        <div class="mb-3">
-                            <label class="form-label">Select Banner Image</label>
-                            <input type="file" name="bannerFile" class="form-control" accept="image/*" required />
-                            <small class="text-muted">Recommended size: 1920x600px</small>
-                        </div>
+<div class="row g-3">
+    @if (canEdit)
+    {
+    <div class="col-lg-5">
+        <form asp-action="UploadBanners" method="post" enctype="multipart/form-data" class="a-card a-card-body">
+            <div class="a-card-title"><i class="fa fa-cloud-arrow-up"></i> Upload new banner</div>
+            <div asp-validation-summary="ModelOnly" class="a-alert err"></div>
 
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-success">Upload and Save</button>
-                        </div>
-                        
-                    </form>
-                </div>
+            <label class="a-drop mb-3" id="drop" for="bannerFile">
+                <input type="file" name="bannerFile" id="bannerFile" accept="image/*" hidden />
+                <img class="preview" id="preview" alt="" hidden />
+                <span class="icon"><i class="fa fa-image"></i></span>
+                <span class="fw-bold text-dark">Tap to choose an image</span>
+                <span class="small">JPG, PNG or WebP · 16:9, at least 1920 × 1080 px recommended</span>
+                <span class="a-btn a-btn-sm a-btn-light change" id="changeBtn" hidden><i class="fa fa-arrows-rotate"></i> Change</span>
+            </label>
+            <div class="a-help mb-3" id="fileInfo"></div>
+
+            <div class="a-field">
+                <label asp-for="BannerTitle">Banner title</label>
+                <input asp-for="BannerTitle" class="form-control" placeholder="e.g. New UV Glass launch" required />
             </div>
-        </div>
+
+            <button type="submit" class="a-btn a-btn-primary a-btn-block"><i class="fa fa-upload"></i> Upload &amp; publish</button>
+            <div class="a-help mt-2"><i class="fa fa-circle-info"></i> New banners appear first in the website's home page slider straight away. Max 10 MB, automatically compressed, with a lighter copy for phones.</div>
+        </form>
+    </div>
+    }
+
+    <div class="@(canEdit ? "col-lg-7" : "col-12")">
+        <div class="a-section-label mt-lg-0">Uploaded banners (@banners.Count)</div>
+        @if (!banners.Any())
+        {
+            <div class="a-card a-empty"><i class="fa fa-images"></i>No banners uploaded yet.</div>
+        }
+        else
+        {
+            <div class="a-list">
+                @foreach (var b in banners)
+                {
+                    <div class="a-card a-banner">
+                        <img src="@b.BannerImage" alt="@b.BannerTitle" loading="lazy" />
+                        <div class="a-card-body py-3">
+                            <div class="info">
+                                <div class="fw-bold text-truncate">@b.BannerTitle</div>
+                                <div class="text-muted small">@b.CreatedBy · @b.CreatedAt.ToString("dd MMM yyyy")</div>
+                            </div>
+                            <span class="a-chip ok"><i class="fa fa-globe"></i>Live</span>
+                            @if (canEdit)
+                            {
+                            <form asp-action="DeleteBanner" asp-route-id="@b.Id" method="post" data-confirm="Delete this banner? It will be removed from the website slider.">
+                                <button type="submit" class="a-btn a-btn-sm a-btn-danger-soft" aria-label="Delete banner"><i class="fa fa-trash"></i></button>
+                            </form>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('bannerFile');
+            var drop = document.getElementById('drop');
+            var preview = document.getElementById('preview');
+            var change = document.getElementById('changeBtn');
+            var info = document.getElementById('fileInfo');
+            if (!input) return;
+
+            document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+                f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+            });
+
+            function show(file) {
+                if (!file || !file.type.startsWith('image/')) return;
+                preview.src = URL.createObjectURL(file);
+                preview.hidden = false;
+                change.hidden = false;
+                info.textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
+            }
+
+            input.addEventListener('change', function () { show(input.files[0]); });
+
+            drop.closest('form').addEventListener('submit', function (e) {
+                if (!input.files.length) {
+                    e.preventDefault();
+                    drop.style.borderColor = 'var(--a-danger)';
+                    info.textContent = 'Please choose an image first.';
+                    info.style.color = 'var(--a-danger)';
+                }
+            });
+
+            ['dragenter', 'dragover'].forEach(function (ev) {
+                drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('dragover'); });
+            });
+            ['dragleave', 'drop'].forEach(function (ev) {
+                drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('dragover'); });
+            });
+            drop.addEventListener('drop', function (e) {
+                if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(input.files[0]); }
+            });
+        })();
+    </script>
+}

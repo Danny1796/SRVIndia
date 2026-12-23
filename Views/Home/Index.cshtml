@@ -1,788 +1,324 @@
-﻿@{
-    ViewData["Title"] = "SRV India is one of India’s leading manufacturers of mobile accessories and electronic products, committed to delivering premium-quality technology at affordable prices. Guided by the vision of “Make in India, Make for the World,” we design and manufacture innovative products that combine quality, performance, and reliability";
+@model SRVIndia.Models.HomeIndexViewModel
+@{
+    ViewData["Title"] = "Premium Screen Protectors & Mobile Accessories";
+    ViewData["Description"] = "SRV India is one of India's leading manufacturers of mobile accessories and electronic products, committed to delivering premium-quality technology at affordable prices. Make in India, Make for the World.";
+
+    // Banners uploaded from Admin > Banners come first (newest first), then the built-in slides.
+    // Small = phone-sized copy (null when the banner was uploaded before image optimisation existed).
+    var slides = (Model?.Banners ?? new List<MainBanners>())
+        .Select(b => (Src: b.BannerImage, Small: SRVIndia.Services.ImageUploader.SmallVariant(b.BannerImage),
+                      Alt: string.IsNullOrWhiteSpace(b.BannerTitle) ? "SRV India banner" : b.BannerTitle))
+        .Concat(new[] { ("CAMERA LENSE2", "SRV camera lens protector"), ("slidernew", "SRV India products"),
+                        ("ULTRA GUARD", "SRV Ultra Guard screen protector"), ("sliderUV SCREEN", "SRV UV screen glass") }
+            .Select(s => (Src: $"~/images/Slider/opt/{s.Item1}-1920.jpg", Small: (string?)$"~/images/Slider/opt/{s.Item1}-960.jpg", Alt: s.Item2)))
+        .ToList();
+
+    // ---------- Products, in three groups ----------
+    // Newly added : latest products from Admin > Products.
+    // Star        : admin products marked "Star product" + SRV's best-known built-in products.
+    // More        : everything not already shown above.
+    var adminList = Model?.Products ?? new List<CatalogProduct>();
+
+    HomeCard FromAdmin(CatalogProduct p, string badge) =>
+        new(p.Name, p.Subtitle ?? p.Category, p.MainImage, "ProductDetail", p.Id, badge, p.StockStatus);
+
+    // Built-in pages take their stock status from Admin > Stock & availability.
+    var builtInStock = Model?.BuiltInStock ?? new Dictionary<string, string>();
+    string StockOf(HomeCard c) => c.Id.HasValue ? StockStatuses.Normalize(c.Stock)
+        : builtInStock.TryGetValue(c.Action, out var s) ? s : StockStatuses.InStock;
+
+    var builtIn = new List<(HomeCard Card, bool Star)>
+    {
+        (new("Ultra Guard",        "Super HD anti-static dustproof glass",  "~/images/Products/ULTRA GUARDnew.png",   "UltraGuard",     null, "Bestseller"), true),
+        (new("UV Screen Glass",    "UV | ESD anti-static anti-dust",        "~/images/Products/UV.png",               "UV",             null, "Star"),       true),
+        (new("Privacy Guard",      "30° anti-peeping privacy protection",   "~/images/Products/PrivacyGuard.PNG",     "PrivacyGuard",   null, "Star"),       true),
+        (new("I-Protect Glass",    "I-Protect super HD glass",              "~/images/Products/I PROTECT.png",        "IProtect",       null, "Star"),       true),
+        (new("Air Guard",          "Fingerprint unlock compatible",         "~/images/Products/AIR GUARD.png",        "AirGuard",       null, ""),           false),
+        (new("Magic Guard",        "Strength & protection for your screen", "~/images/Products/MAGIC GUARD.png",      "MagicGuard",     null, ""),           false),
+        (new("Border Less Glass",  "Full screen transparent coverage",      "~/images/Products/BORDERLESS.png",       "Product",        null, ""),           false),
+        (new("Hydrogel Film",      "Crystal clear hydrogel technology",     "~/images/Products/H HD Clear.PNG",       "HHDClear",       null, ""),           false),
+        (new("iPhone Camera Lens", "Camera lens screen protector",          "~/images/Products/iP caMEra leNSe.png",  "IpcaMeraLense",  null, ""),           false),
+        (new("Original Leather",   "Original leather | better grip",        "~/images/Products/ORIGINAL LEATHER.png", "OriginalLether", null, ""),           false),
+        (new("Graphix Leather",    "High-viscosity oil-based glue",         "~/images/Products/opt/GRAHICS.png",          "Graphix",        null, "New"),        false),
+        (new("Anti-Slip Pad",      "Camera-safe grip pad for fitting",      "~/images/Products/ANTI-SLIP PAD.PNG",    "Antislippad",    null, ""),           false)
+    };
+
+    var newest = adminList.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id).Take(8).ToList();
+    var newestIds = newest.Select(p => p.Id).ToHashSet();
+
+    var groups = new List<(string Id, string Title, string Icon, List<HomeCard> Cards)>
+    {
+        ("new", "Newly added", "fa-bolt", newest.Select(p => FromAdmin(p, "New")).ToList()),
+        ("star", "Star products", "fa-star",
+            adminList.Where(p => p.IsFeatured).Select(p => FromAdmin(p, "Star"))
+                .Concat(builtIn.Where(b => b.Star).Select(b => b.Card)).ToList()),
+        ("more", "More from SRV", "fa-layer-group",
+            adminList.Where(p => !p.IsFeatured && !newestIds.Contains(p.Id)).Select(p => FromAdmin(p, ""))
+                .Concat(builtIn.Where(b => !b.Star).Select(b => b.Card)).ToList())
+    };
+    groups.RemoveAll(g => g.Cards.Count == 0);
+    var posts = new[]
+    {
+        new { Title = "Power Of Dream", Img = "~/images/About/opt/slidenew1srv.jpg", Meta = "Brand story",
+              Text = "Every business starts with a dream: to grow, to expand, to lead. SRV empowers those dreams with market-ready, high-performance products, efficient distribution and logistics support, and competitive pricing with strong margins." },
+        new { Title = "New Launched Products", Img = "~/images/News/opt/slider1.jpg", Meta = "Product update",
+              Text = "This new model replaces our previous cutting machine, discontinued due to the unavailability of certain critical components. The latest version brings upgraded hardware, improved software and expanded device support." },
+        new { Title = "Key Upgrades of the SRV Screen Protector Machine", Img = "~/images/News/opt/slide.jpg", Meta = "Machines",
+              Text = "The SRV Screen Protector Cutting Machine was developed to address evolving demands. We compare it with previous-generation cutting machines and explain how its upgrades translate into real business value." },
+        new { Title = "SRV Philosophy", Img = "~/images/News/opt/slidenew.jpg", Meta = "Culture",
+              Text = "Service + Relation = Victory. Prompt support, fast delivery and seamless operations, combined with long-term partnerships built on trust and transparency, ensure mutual growth for our partners." }
+    };
 }
 
-<!--Banner start-->
-<div class="banner">
-    <div class="swiper mySwiper">
+@section Head {
+    <link rel="stylesheet" href="~/css/swiper-bundle.min.css" />
+}
+
+<!-- ===================== HERO SLIDER ===================== -->
+<section class="home-hero" aria-label="Featured products">
+    <div class="swiper srv-hero-swiper">
         <div class="swiper-wrapper">
-
-            <div class="swiper-slide">
-                <a href="#"
-                       title="">
-                    <!---- <picture>
-								   <source  media="(max-width: 800px)"  srcset="/System/u/m2507/1916371246.jpg">
-								   <source  media="(min-width: 801px)"     srcset="/System/u/m2507/1916261867.jpg">--->
-                    <img class="image" src="~/images/Slider/CAMERA LENSE2.png">
-
-                    </a>
-                </div>
-
+            @for (var i = 0; i < slides.Count; i++)
+            {
                 <div class="swiper-slide">
-                    <a href="#">
-                        <!---- <picture>
-								   <source  media="(max-width: 800px)"  srcset="/System/u/m2512/0111584718.jpg">
-								   <source  media="(min-width: 801px)"     srcset="/System/u/m2511/291705214.jpg">--->
-                        <img  class="image" src="~/images/Slider/slidernew.jpg">
-
-                        </a>
-                    </div>
-
-                     <div class="swiper-slide">
-                    <a href="#">
-                        <!---- <picture>
-								   <source  media="(max-width: 800px)"  srcset="/System/u/m2512/0111584718.jpg">
-								   <source  media="(min-width: 801px)"     srcset="/System/u/m2511/291705214.jpg">--->
-                        <img  class="image" src="~/images/Slider/ULTRA GUARD.png">
-
-                        </a>
-                    </div>
-
-                    <div class="swiper-slide">
-                        <a href="#">
-                            <!---- <picture>
-								   <source  media="(max-width: 800px)"  srcset="/System/u/m2512/0111583236.jpg">
-								   <source  media="(min-width: 801px)"     srcset="/System/u/m2511/2917023647.jpg">--->
-                            <img class="image" src="~/images/Slider/sliderUV SCREEN.jpg">
-
-                            </a>
-                        </div>
-
-                    </div>
-                    <div class="swiper-pagination"></div>
+                    <img src="@Url.Content(slides[i].Src)"
+                         srcset="@(slides[i].Small == null ? null : $"{Url.Content(slides[i].Small)} 960w, {Url.Content(slides[i].Src)} 1920w")"
+                         sizes="@(slides[i].Small == null ? null : "100vw")"
+                         alt="@slides[i].Alt" width="1920" height="1080" decoding="async"
+                         loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" />
                 </div>
+            }
+        </div>
+        <div class="swiper-pagination"></div>
+        <div class="swiper-button-prev" aria-label="Previous slide"></div>
+        <div class="swiper-button-next" aria-label="Next slide"></div>
+    </div>
+</section>
+
+<!-- ===================== TRUST STRIP ===================== -->
+<section class="trust-strip" aria-label="Why SRV">
+    <div class="srv-container">
+        <div class="trust-item"><i class="fa-solid fa-shield-halved"></i><div><strong>9H Hardness</strong><span>Military-grade protection</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-industry"></i><div><strong>Make in India</strong><span>Made for the world</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-truck-fast"></i><div><strong>Pan-India Supply</strong><span>Fast, reliable delivery</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-handshake"></i><div><strong>Dealer Support</strong><span>Strong margins & service</span></div></div>
+    </div>
+</section>
+
+<!-- ===================== PRODUCTS ===================== -->
+<section class="section">
+    <div class="srv-container">
+        <div class="section-head-row">
+            <div class="section-head reveal">
+                <span class="eyebrow">SRV Products</span>
+                <h2>Protection engineered for every screen</h2>
+                <p>From anti-static tempered glass to self-healing hydrogel films, every SRV product is built to fit perfectly and last longer.</p>
             </div>
-            <!--Banner End-->
-            <!--Product slider-->
-            <section class="section-container">
-                <h3 class="wrapper-title">SRV Products</h3>
-                <div class="wrapper">
-                    <div class="product-details-page">
-                        <div class="elementor elementor-21412">
-                            <div class="elementor-element elementor-element-c0572dd tab-container e-flex e-con-boxed e-con e-parent"
-                                 data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                <div class="elementor-element elementor-element-84050a1 tab-content active elementor-widget elementor-widget-n-carousel swiper-loader"
-                                     data-id="84050a1" data-element_type="widget" data-e-type="widget"
-                                     id="star-products-slider"
-                                     data-settings="{&quot;carousel_items&quot;:[{}]}"
-                                     data-widget_type="nested-carousel.default">
-                                    <div class="elementor-widget-container">
-                                        <div class="e-n-carousel swiper" role="region" aria-roledescription="carousel"
-                                             aria-label="Carousel" dir="ltr">
-                                            <div class="swiper-wrapper" aria-live="polite">
-                                                        <div class="swiper-slide" data-slide="1" role="group"
-                                                         aria-roledescription="slide" aria-label="2 of 9">
-                                        <a asp-controller="Home" asp-action="UltraGuard" class="elementor-element elementor-element-92f1a5f e-con-full e-flex e-con e-child"
-                                                               data-id="92f1a5f" data-element_type="container"
-                                                               data-e-type="container">
-                                                            <div class="elementor-element elementor-element-a29bd11 e-con-full product e-flex e-con e-child"
-                                                                 data-id="a29bd11" data-element_type="container"
-                                                                 data-e-type="container"
-                                                                 data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                <div class="elementor-element elementor-element-26f8ae2 product-image elementor-widget elementor-widget-image"
-                                                                     data-id="26f8ae2" data-element_type="widget"
-                                                                     data-e-type="widget" data-widget_type="image.default">
-                                                                    <div class="elementor-widget-container">
-                                                                        <img loading="lazy" decoding="async" width="1000"
-                                                                             height="1000"
-                                                                             src="~/images/Products/ULTRA GUARDnew.png"
-                                                                             class="attachment-full size-full wp-image-21462"
-                                                                             alt="" title="Home 17">
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="elementor-element elementor-element-e01af94 e-con-full e-flex e-con e-child"
-                                                                         data-id="e01af94" data-element_type="container"
-                                                                         data-e-type="container"
-                                                                         data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                        <div class="elementor-element elementor-element-6907d3d elementor-widget elementor-widget-heading"
-                                                                             data-id="6907d3d" data-element_type="widget"
-                                                                             data-e-type="widget" data-widget_type="heading.default">
-                                                                            <div class="elementor-widget-container">
-                                                                                <h2 class="elementor-heading-title elementor-size-default">
-                                                                                    Ultra Guard 
-                                                                                </h2>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="elementor-element elementor-element-8618081 short-desc elementor-widget elementor-widget-heading"
-                                                                             data-id="8618081" data-element_type="widget"
-                                                                             data-e-type="widget" data-widget_type="heading.default">
-                                                                            <div class="elementor-widget-container">
-                                                                                <h3 class="elementor-heading-title elementor-size-default">
-                                                                                            ULTRA GUARD SUPER HD ANTI-STATIC DUSTPROOF GLASS
-                                                                                </h3>
-                                                                            </div>
-                                                                        </div>
-														
-                                                                    </div>
-                                                                </div>
-                                                            </a>
-                                                        </div>
-                                                    <div class="swiper-slide" data-slide="2" role="group"
-                                                         aria-roledescription="slide" aria-label="2 of 9">
-                                        <a asp-controller="Home" asp-action="UV" class="elementor-element elementor-element-92f1a5f e-con-full e-flex e-con e-child"
-                                                               data-id="92f1a5f" data-element_type="container"
-                                                               data-e-type="container">
-                                                            <div class="elementor-element elementor-element-a29bd11 e-con-full product e-flex e-con e-child"
-                                                                 data-id="a29bd11" data-element_type="container"
-                                                                 data-e-type="container"
-                                                                 data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                <div class="elementor-element elementor-element-26f8ae2 product-image elementor-widget elementor-widget-image"
-                                                                     data-id="26f8ae2" data-element_type="widget"
-                                                                     data-e-type="widget" data-widget_type="image.default">
-                                                                    <div class="elementor-widget-container">
-                                                                        <img loading="lazy" decoding="async" width="1000"
-                                                                             height="1000"
-                                                                             src="~/images/Products/UV.png"
-                                                                             class="attachment-full size-full wp-image-21462"
-                                                                             alt="" title="Home 17">
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="elementor-element elementor-element-e01af94 e-con-full e-flex e-con e-child"
-                                                                         data-id="e01af94" data-element_type="container"
-                                                                         data-e-type="container"
-                                                                         data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                        <div class="elementor-element elementor-element-6907d3d elementor-widget elementor-widget-heading"
-                                                                             data-id="6907d3d" data-element_type="widget"
-                                                                             data-e-type="widget" data-widget_type="heading.default">
-                                                                            <div class="elementor-widget-container">
-                                                                                <h2 class="elementor-heading-title elementor-size-default">
-                                                                                    UV Screen Glass
-                                                                                </h2>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="elementor-element elementor-element-8618081 short-desc elementor-widget elementor-widget-heading"
-                                                                             data-id="8618081" data-element_type="widget"
-                                                                             data-e-type="widget" data-widget_type="heading.default">
-                                                                            <div class="elementor-widget-container">
-                                                                                <h3 class="elementor-heading-title elementor-size-default">
-                                                                                    UV|ESD ANTI-STATIC ANTI-DUST
-                                                                                </h3>
-                                                                            </div>
-                                                                        </div>
-														
-                                                                    </div>
-                                                                </div>
-                                                            </a>
-                                                        </div>
-                                                        <div class="swiper-slide" data-slide="3" role="group"
-                                                             aria-roledescription="slide" aria-label="3 of 9">
-                                                             <a asp-controller="Home" asp-action="iP caMEra leNSe" class="elementor-element elementor-element-7fba135 e-con-full zoom-out-image e-flex e-con e-child"
-                                                                   data-id="7fba135" data-element_type="container"
-                                                                   data-e-type="container"
-                                                                   >
-                                                                <div class="elementor-element elementor-element-89685ce e-con-full product e-flex e-con e-child"
-                                                                     data-id="89685ce" data-element_type="container"
-                                                                     data-e-type="container"
-                                                                     data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                    <div class="elementor-element elementor-element-244e83a product-image white elementor-widget elementor-widget-image"
-                                                                         data-id="244e83a" data-element_type="widget"
-                                                                         data-e-type="widget" data-widget_type="image.default">
-                                                                        <div class="elementor-widget-container">
-                                                                            <img loading="lazy" decoding="async" width="1000"
-                                                                                 height="1000"
-                                                                                 src="~/images/Products/BORDERLESS.png"
-                                                                                 class="attachment-full size-full wp-image-21463"
-                                                                                 alt="mutot9ynrujrmcnbbcwt" title="Home 18">
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="elementor-element elementor-element-23927d7 e-con-full e-flex e-con e-child"
-                                                                             data-id="23927d7" data-element_type="container"
-                                                                             data-e-type="container"
-                                                                             data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                            <div class="elementor-element elementor-element-fdfed0c elementor-widget elementor-widget-heading"
-                                                                                 data-id="fdfed0c" data-element_type="widget"
-                                                                                 data-e-type="widget" data-widget_type="heading.default">
-                                                                                <div class="elementor-widget-container">
-                                                                                    <h2 class="elementor-heading-title elementor-size-default">
-                                                                                        Border Less Glass
-                                                                                    </h2>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="elementor-element elementor-element-9275e69 short-desc elementor-widget elementor-widget-heading"
-                                                                                 data-id="9275e69" data-element_type="widget"
-                                                                                 data-e-type="widget" data-widget_type="heading.default">
-                                                                                <div class="elementor-widget-container">
-                                                                                    <h3 class="elementor-heading-title elementor-size-default">
-                                                                                        WE ADD YOU FULL SCREEN TRANSPARENT
-                                                                                    </h3>
-                                                                                </div>
-                                                                            </div>
-														
-                                                                        </div>
-                                                                    </div>
-                                                                </a>
-                                                            </div>
-                                                            <div class="swiper-slide" data-slide="4" role="group"
-                                                                 aria-roledescription="slide" aria-label="4 of 9">
-                                        <a asp-controller="Home" asp-action="IProtect" class="elementor-element elementor-element-752cf68 e-con-full zoom-out-image e-flex e-con e-child"
-                                                                       data-id="752cf68" data-element_type="container"
-                                                                       data-e-type="container"
-                                                                       >
-                                                                    <div class="elementor-element elementor-element-8ef1d4e e-con-full product e-flex e-con e-child"
-                                                                         data-id="8ef1d4e" data-element_type="container"
-                                                                         data-e-type="container"
-                                                                         data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                        <div class="elementor-element elementor-element-4fd8ad6 product-image white elementor-widget elementor-widget-image"
-                                                                             data-id="4fd8ad6" data-element_type="widget"
-                                                                             data-e-type="widget" data-widget_type="image.default">
-                                                                            <div class="elementor-widget-container">
-                                                                                <img loading="lazy" decoding="async" width="1000"
-                                                                                     height="1000"
-                                                                                     src="~/images/Products/I PROTECT.png"
-                                                                                     class="attachment-full size-full wp-image-21464"
-                                                                                     alt="" title="Home 19">
-                                                                                </div>
-                                                                            </div>
-                                                                            <div class="elementor-element elementor-element-251117c e-con-full e-flex e-con e-child"
-                                                                                 data-id="251117c" data-element_type="container"
-                                                                                 data-e-type="container"
-                                                                                 data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                <div class="elementor-element elementor-element-4eb2a24 elementor-widget elementor-widget-heading"
-                                                                                     data-id="4eb2a24" data-element_type="widget"
-                                                                                     data-e-type="widget" data-widget_type="heading.default">
-                                                                                    <div class="elementor-widget-container">
-                                                                                        <h2 class="elementor-heading-title elementor-size-default">
-                                                                                            I Protect Glass
-                                                                                        </h2>
-                                                                                    </div>
-                                                                                </div>
-                                                                                <div class="elementor-element elementor-element-9487e7f short-desc elementor-widget elementor-widget-heading"
-                                                                                     data-id="9487e7f" data-element_type="widget"
-                                                                                     data-e-type="widget" data-widget_type="heading.default">
-                                                                                    <div class="elementor-widget-container">
-                                                                                        <h3 class="elementor-heading-title elementor-size-default">
-                                                                                            I PROTECT SUPER HD GLASS
-                                                                                        </h3>
-                                                                                    </div>
-                                                                                </div>
-															
-                                                                            </div>
-                                                                        </div>
-                                                                    </a>
-                                                                </div>
-                                                                <div class="swiper-slide" data-slide="5" role="group"
-                                                                     aria-roledescription="slide" aria-label="5 of 9">
-                                        <a asp-controller="Home" asp-action="IpcaMeraLense" class="elementor-element elementor-element-371d8ed e-con-full zoom-out-image e-flex e-con e-child"
-                                                                           data-id="371d8ed" data-element_type="container"
-                                                                           data-e-type="container"
-                                                                           >
-                                                                        <div class="elementor-element elementor-element-739191e e-con-full product e-flex e-con e-child"
-                                                                             data-id="739191e" data-element_type="container"
-                                                                             data-e-type="container"
-                                                                             data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                            <div class="elementor-element elementor-element-8937859 product-image white elementor-widget elementor-widget-image"
-                                                                                 data-id="8937859" data-element_type="widget"
-                                                                                 data-e-type="widget" data-widget_type="image.default">
-                                                                                <div class="elementor-widget-container">
-                                                                                    <img loading="lazy" decoding="async" width="1000"
-                                                                                         height="1000"
-                                                                                         src="~/images/Products/iP caMEra leNSe.png"
-                                                                                         class="attachment-full size-full wp-image-21465"
-                                                                                         alt="ivayycysfyk1phtmqo4b" title="Home 20">
-                                                                                    </div>
-                                                                                </div>
-                                                                                <div class="elementor-element elementor-element-2ef0ead e-con-full e-flex e-con e-child"
-                                                                                     data-id="2ef0ead" data-element_type="container"
-                                                                                     data-e-type="container"
-                                                                                     data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                    <div class="elementor-element elementor-element-df4d3a7 elementor-widget elementor-widget-heading"
-                                                                                         data-id="df4d3a7" data-element_type="widget"
-                                                                                         data-e-type="widget" data-widget_type="heading.default">
-                                                                                        <div class="elementor-widget-container">
-                                                                                            <h2 class="elementor-heading-title elementor-size-default">
-                                                                                                I PHONE CAMERA LENS
-                                                                                            </h2>
-                                                                                        </div>
-                                                                                    </div>
-                                                                                    <div class="elementor-element elementor-element-d100b24 short-desc elementor-widget elementor-widget-heading"
-                                                                                         data-id="d100b24" data-element_type="widget"
-                                                                                         data-e-type="widget" data-widget_type="heading.default">
-                                                                                        <div class="elementor-widget-container">
-                                                                                            <h3 class="elementor-heading-title elementor-size-default">
-                                                                                                CAMERA LENS SCREEN PROTECTOR
-                                                                                            </h3>
-                                                                                        </div>
-                                                                                    </div>
-														
-                                                                                </div>
-                                                                            </div>
-                                                                        </a>
-                                                                    </div>
-                                                                                          <div class="swiper-slide" data-slide="5" role="group"
-                                                                     aria-roledescription="slide" aria-label="5 of 9">
-                                        <a asp-controller="Home" asp-action="AirGuard" class="elementor-element elementor-element-371d8ed e-con-full zoom-out-image e-flex e-con e-child"
-                                                                           data-id="371d8ed" data-element_type="container"
-                                                                           data-e-type="container"
-                                                                           >
-                                                                        <div class="elementor-element elementor-element-739191e e-con-full product e-flex e-con e-child"
-                                                                             data-id="739191e" data-element_type="container"
-                                                                             data-e-type="container"
-                                                                             data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                            <div class="elementor-element elementor-element-8937859 product-image white elementor-widget elementor-widget-image"
-                                                                                 data-id="8937859" data-element_type="widget"
-                                                                                 data-e-type="widget" data-widget_type="image.default">
-                                                                                <div class="elementor-widget-container">
-                                                                                    <img loading="lazy" decoding="async" width="1000"
-                                                                                         height="1000"
-                                                                                         src="~/images/Products/AIR GUARD.png"
-                                                                                         class="attachment-full size-full wp-image-21465"
-                                                                                         alt="ivayycysfyk1phtmqo4b" title="Home 20">
-                                                                                    </div>
-                                                                                </div>
-                                                                                <div class="elementor-element elementor-element-2ef0ead e-con-full e-flex e-con e-child"
-                                                                                     data-id="2ef0ead" data-element_type="container"
-                                                                                     data-e-type="container"
-                                                                                     data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                    <div class="elementor-element elementor-element-df4d3a7 elementor-widget elementor-widget-heading"
-                                                                                         data-id="df4d3a7" data-element_type="widget"
-                                                                                         data-e-type="widget" data-widget_type="heading.default">
-                                                                                        <div class="elementor-widget-container">
-                                                                                            <h2 class="elementor-heading-title elementor-size-default">
-                                                                                                AirGuard
-                                                                                            </h2>
-                                                                                        </div>
-                                                                                    </div>
-                                                                                    <div class="elementor-element elementor-element-d100b24 short-desc elementor-widget elementor-widget-heading"
-                                                                                         data-id="d100b24" data-element_type="widget"
-                                                                                         data-e-type="widget" data-widget_type="heading.default">
-                                                                                        <div class="elementor-widget-container">
-                                                                                            <h3 class="elementor-heading-title elementor-size-default">
-                                                                                                  Screen Protector
-                                                                                            </h3>
-                                                                                        </div>
-                                                                                    </div>
-														
-                                                                                </div>
-                                                                            </div>
-                                                                        </a>
-                                                                    </div>
-                                                                        <div class="swiper-slide" data-slide="7" role="group"
-                                                                             aria-roledescription="slide" aria-label="7 of 9">
-                                        <a asp-controller="Home" asp-action="OriginalLether" class="elementor-element elementor-element-9788c2c e-con-full align-bottom e-flex e-con e-child"
-                                                                                   data-id="9788c2c" data-element_type="container"
-                                                                                   data-e-type="container">
-                                                                                <div class="elementor-element elementor-element-083f20b e-con-full product e-flex e-con e-child"
-                                                                                     data-id="083f20b" data-element_type="container"
-                                                                                     data-e-type="container"
-                                                                                     data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                    <div class="elementor-element elementor-element-af649c6 product-image white elementor-widget elementor-widget-image"
-                                                                                         data-id="af649c6" data-element_type="widget"
-                                                                                         data-e-type="widget" data-widget_type="image.default">
-                                                                                        <div class="elementor-widget-container">
-                                                                                            <img loading="lazy" decoding="async" width="1000"
-                                                                                                 height="1000"
-                                                                                                 src="~/images/Products/ORIGINAL LEATHER.png"
-                                                                                                 class="attachment-full size-full wp-image-21467"
-                                                                                                 alt="" title="Home 22">
-                                                                                            </div>
-                                                                                        </div>
-                                                                                        <div class="elementor-element elementor-element-f78ed2a e-con-full e-flex e-con e-child"
-                                                                                             data-id="f78ed2a" data-element_type="container"
-                                                                                             data-e-type="container"
-                                                                                             data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                            <div class="elementor-element elementor-element-3098d6d elementor-widget elementor-widget-heading"
-                                                                                                 data-id="3098d6d" data-element_type="widget"
-                                                                                                 data-e-type="widget" data-widget_type="heading.default">
-                                                                                                <div class="elementor-widget-container">
-                                                                                                    <h2 class="elementor-heading-title elementor-size-default">
-                                                                                                        Original leather
-                                                                                                    </h2>
-                                                                                                </div>
-                                                                                            </div>
-                                                                                            <div class="elementor-element elementor-element-4b6dc91 short-desc elementor-widget elementor-widget-heading"
-                                                                                                 data-id="4b6dc91" data-element_type="widget"
-                                                                                                 data-e-type="widget" data-widget_type="heading.default">
-                                                                                                <div class="elementor-widget-container">
-                                                                                                    <h3 class="elementor-heading-title elementor-size-default">
-                                                                                                        ORIGINAL LEATHER | BETTER GRIP
-                                                                                                    </h3>
-                                                                                                </div>
-                                                                                            </div>
-															
-                                                                                        </div>
-                                                                                    </div>
-                                                                                </a>
-                                                                            </div>
-                                                                            <div class="swiper-slide" data-slide="8" role="group"
-                                                                                 aria-roledescription="slide" aria-label="9 of 9">
-                                        <a asp-controller="Home" asp-action="Graphix" class="elementor-element elementor-element-fe22b80 e-con-full e-flex e-con e-child"
-                                                                                       data-id="fe22b80" data-element_type="container"
-                                                                                       data-e-type="container">
-                                                                                    <div class="elementor-element elementor-element-35bfeab e-con-full product e-flex e-con e-child"
-                                                                                         data-id="35bfeab" data-element_type="container"
-                                                                                         data-e-type="container"
-                                                                                         data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                        <div class="elementor-element elementor-element-37dc38d product-image white elementor-widget elementor-widget-image"
-                                                                                             data-id="37dc38d" data-element_type="widget"
-                                                                                             data-e-type="widget" data-widget_type="image.default">
-                                                                                            <div class="elementor-widget-container">
-                                                                                                <img loading="lazy" decoding="async" width="1000"
-                                                                                                     height="1000"
-                                                                                                     src="~/images/Products/GRAHICS.png"
-                                                                                                     class="attachment-full size-full wp-image-21469"
-                                                                                                     alt="rgiw1z35gbleyc30utai" title="Home 24">
-                                                                                                </div>
-                                                                                            </div>
-                                                                                            <div class="elementor-element elementor-element-5b7560f e-con-full e-flex e-con e-child"
-                                                                                                 data-id="5b7560f" data-element_type="container"
-                                                                                                 data-e-type="container"
-                                                                                                 data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                                <div class="elementor-element elementor-element-c035b05 elementor-widget elementor-widget-heading"
-                                                                                                     data-id="c035b05" data-element_type="widget"
-                                                                                                     data-e-type="widget" data-widget_type="heading.default">
-                                                                                                    <div class="elementor-widget-container">
-                                                                                                        <h2 class="elementor-heading-title elementor-size-default">
-                                                                                                            Graphix Leather
-                                                                                                        </h2>
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                                <div class="elementor-element elementor-element-ea71298 short-desc elementor-widget elementor-widget-heading"
-                                                                                                     data-id="ea71298" data-element_type="widget"
-                                                                                                     data-e-type="widget" data-widget_type="heading.default">
-                                                                                                    <div class="elementor-widget-container">
-                                                                                                        <h3 class="elementor-heading-title elementor-size-default">
-                                                                                                            GRAPHIX LEATHER SERIES| HIGH-VISCOSITY OIL-BASED GLUE
-                                                                                                        </h3>
-                                                                                                    </div>
-                                                                                                </div>
-															
-                                                                                            </div>
-                                                                                        </div>
-                                                                                    </a>
-                                                                                </div>
-                                                                                                    <div class="swiper-slide" data-slide="8" role="group"
-                                                                                 aria-roledescription="slide" aria-label="9 of 9">
-                                        <a asp-controller="Home" asp-action="Graphix" class="elementor-element elementor-element-fe22b80 e-con-full e-flex e-con e-child"
-                                                                                       data-id="fe22b80" data-element_type="container"
-                                                                                       data-e-type="container">
-                                                                                    <div class="elementor-element elementor-element-35bfeab e-con-full product e-flex e-con e-child"
-                                                                                         data-id="35bfeab" data-element_type="container"
-                                                                                         data-e-type="container"
-                                                                                         data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                        <div class="elementor-element elementor-element-37dc38d product-image white elementor-widget elementor-widget-image"
-                                                                                             data-id="37dc38d" data-element_type="widget"
-                                                                                             data-e-type="widget" data-widget_type="image.default">
-                                                                                            <div class="elementor-widget-container">
-                                                                                                <img loading="lazy" decoding="async" width="1000"
-                                                                                                     height="1000"
-                                                                                                     src="~/images/Products/ANTI-SLIP PAD.PNG"
-                                                                                                     class="attachment-full size-full wp-image-21469"
-                                                                                                     alt="rgiw1z35gbleyc30utai" title="Home 24">
-                                                                                                </div>
-                                                                                            </div>
-                                                                                            <div class="elementor-element elementor-element-5b7560f e-con-full e-flex e-con e-child"
-                                                                                                 data-id="5b7560f" data-element_type="container"
-                                                                                                 data-e-type="container"
-                                                                                                 data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
-                                                                                                <div class="elementor-element elementor-element-c035b05 elementor-widget elementor-widget-heading"
-                                                                                                     data-id="c035b05" data-element_type="widget"
-                                                                                                     data-e-type="widget" data-widget_type="heading.default">
-                                                                                                    <div class="elementor-widget-container">
-                                                                                                        <h2 class="elementor-heading-title elementor-size-default">
-                                                                                                            ANTI-SLIP PAD
-                                                                                                        </h2>
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                                <div class="elementor-element elementor-element-ea71298 short-desc elementor-widget elementor-widget-heading"
-                                                                                                     data-id="ea71298" data-element_type="widget"
-                                                                                                     data-e-type="widget" data-widget_type="heading.default">
-                                                                                                    <div class="elementor-widget-container">
-                                                                                                        <h3 class="elementor-heading-title elementor-size-default">
-                                                                                                         Camera-Safe Grip Pad for Screen Protector Fitting
-                                                                                                        </h3>
-                                                                                                    </div>
-                                                                                                </div>
-															
-                                                                                            </div>
-                                                                                        </div>
-                                                                                    </a>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="elementor-element elementor-element-2797c1e elementor-widget elementor-widget-html"
-                                                                     data-id="2797c1e" data-element_type="widget" data-e-type="widget"
-                                                                     data-widget_type="html.default">
-                                                                    <div class="elementor-widget-container">
-                                                                        <script>
-                                                                                                        jQuery(document).ready(function ($) {
-                                                                                                            $(window).on('load', function () {
-                                                                                                                //$('#star-products-slider').removeClass('swiper-loader');
-                                                                                                                requestAnimationFrame(() => {
-                                                                                                                    // Use setTimeout to ensure elements are fully rendered before initializing Swiper
-                                                                                                                    setTimeout(() => {
-                                                                                                                        initializeSwiper('#star-products-slider .swiper');
-                                                                                                                        //initializeSwiper('#trending-slider .swiper');
-                                                                                                                    }, 100); // Adjust the delay as necessary
-                                                                                                                });
-                                                                                                            });
+            <a class="btn btn-outline reveal" asp-controller="Home" asp-action="DistributorForm">Bulk & dealer enquiry <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
 
-                                                                                                            function initializeSwiper(selector) {
-                                                                                                                const swiperTarget = $(selector);
+        @foreach (var g in groups)
+        {
+            var gridId = "products-" + g.Id;
+            <div class="product-group">
+                <div class="product-group-head reveal">
+                    <h3><i class="fa-solid @g.Icon" aria-hidden="true"></i> @g.Title <span class="count">(@g.Cards.Count)</span></h3>
+                    @if (g.Cards.Count > 2)
+                    {
+                        <button type="button" class="btn btn-outline btn-sm product-group-more" data-show-all="@gridId" aria-controls="@gridId" aria-expanded="false">
+                            <span>Show all</span> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                    }
+                </div>
+                <div class="product-grid is-collapsed" id="@gridId">
+                    @for (var i = 0; i < g.Cards.Count; i++)
+                    {
+                        var p = g.Cards[i];
+                        var stock = StockOf(p);
+                        var isOut = stock == StockStatuses.OutOfStock;
+                        <a class="p-card reveal @(isOut ? "is-out" : null)" data-delay="@(i % 4 + 1)" asp-controller="Home" asp-action="@p.Action" asp-route-id="@p.Id">
+                            @if (isOut)
+                            {
+                                <span class="pill pill-out p-card-tag">Out of stock</span>
+                            }
+                            else if (!string.IsNullOrEmpty(p.Badge))
+                            {
+                                <span class="pill p-card-tag">@p.Badge</span>
+                            }
+                            <div class="p-card-media">
+                                <img src="@Url.Content(p.Img)" alt="SRV @p.Name" loading="lazy" decoding="async" width="600" height="600" />
+                            </div>
+                            <div class="p-card-body">
+                                <h3>@p.Name</h3>
+                                <p>@p.Tag</p>
+                                <span class="p-card-cta">View details <i class="fa-solid fa-arrow-right"></i></span>
+                            </div>
+                        </a>
+                    }
+                </div>
+                @if (g.Cards.Count > 2)
+                {
+                    <div class="product-group-hint" aria-hidden="true"><i class="fa-solid fa-hand-pointer"></i> Swipe to see more</div>
+                }
+            </div>
+        }
+    </div>
+</section>
+<!-- ===================== KINETIC SPOTLIGHT ===================== -->
+<section class="section section-dark">
+    <div class="srv-container spotlight">
+        <div class="reveal">
+            <span class="eyebrow">New arrival</span>
+            <h2>SRV Kinetic<br />Screen Protector Cutting Machine</h2>
+            <p>
+                Designed for devices across all screen sizes, from small smartwatches to large PC monitors, the SRV Kinetic
+                delivers fast, precise and professional screen protector cutting for mobile accessory stores, repair centres,
+                distributors and screen protector businesses.
+            </p>
+            <p>
+                Advanced cutting technology ensures clean edges, accurate dimensions and consistent performance, while mobile app
+                integration and optional automatic parameter adjustment cut down manual setup time.
+            </p>
+            <div class="feature-chips">
+                <span><i class="fa-solid fa-mobile-screen"></i> Mobile app connectivity</span>
+                <span><i class="fa-solid fa-sliders"></i> Auto parameter adjustment</span>
+                <span><i class="fa-solid fa-ruler-combined"></i> Watch to monitor sizes</span>
+            </div>
+            <div class="btn-row">
+                <a class="btn btn-primary" asp-controller="Home" asp-action="Kinetic">Explore Kinetic <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="btn btn-ghost-light" asp-controller="Home" asp-action="ContactUs">Request a demo</a>
+            </div>
+        </div>
+        <div class="spotlight-media reveal" data-delay="2">
+            <img src="~/images/Products/KINETIC.png" alt="SRV Kinetic screen protector cutting machine" loading="lazy" decoding="async" width="1081" height="1081" />
+        </div>
+    </div>
+</section>
 
-                                                                                                                // Destroy existing Swiper instance if it exists
-                                                                                                                if (swiperTarget[0].swiper) {
-                                                                                                                    swiperTarget[0].swiper.destroy(true, true);
-                                                                                                                    console.log("Swiper Destroyed for " + selector);
-                                                                                                                }
+<!-- ===================== VIDEO ===================== -->
+<section class="section">
+    <div class="srv-container video-feature">
+        <div class="video-frame reveal">
+            <video controls preload="metadata" poster="~/images/Slider/opt/slidernew-960.jpg">
+                <source src="~/images/Videos/srv machine video.mp4" type="video/mp4">
+            </video>
+        </div>
+        <div class="reveal" data-delay="2">
+            <span class="eyebrow">See it in action</span>
+            <h2>SRV Kinetic Smart Cutting Machine</h2>
+            <p>
+                SRV's latest-generation intelligent cutting device, built for mobile accessory businesses, repair shops and screen
+                protector retailers. Automatic cutting parameter adjustment optimises settings for the selected material.
+            </p>
+            <ul class="check-list">
+                <li>Cuts hydrogel films and TPU screen protectors</li>
+                <li>Handles 7H and 9H super-hard tempered materials</li>
+                <li>Fewer errors with material-aware precision cutting</li>
+            </ul>
+            <div class="btn-row" style="margin-top:28px">
+                <a class="btn btn-dark" asp-controller="Home" asp-action="Videos"><i class="fa-solid fa-circle-play"></i> More videos</a>
+            </div>
+        </div>
+    </div>
+</section>
 
-                                                                                                                // Append the scrollbar element dynamically
-                                                                                                                const scrollbarEl = document.createElement('div');
-                                                                                                                scrollbarEl.className = 'swiper-scrollbar';
-                                                                                                                swiperTarget.append(scrollbarEl);
+<!-- ===================== BRAND BAND ===================== -->
+<section class="brand-band">
+    <div class="srv-container">
+        <div class="brand-band-inner reveal">
+            <span class="eyebrow on-dark">Power of Dream</span>
+            <h2>Believe in your dreams, create your future.</h2>
+            <p>
+                We believe technology should simplify life and bring joy to everyday experiences. Our commitment is to craft
+                intuitive, delightful products that seamlessly integrate into daily routines, enhancing lives worldwide.
+            </p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="AboutUs">Discover SRV <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+    </div>
+</section>
 
-                                                                                                                // Initialize Swiper with settings
-                                                                                                                const swiperInstance = new Swiper(swiperTarget[0], {
-                                                                                                                    slidesPerView: 4,
-                                                                                                                    loop: false,
-                                                                                                                    freeMode: true,
-                                                                                                                    spaceBetween: 10,
-                                                                                                                    scrollbar: {
-                                                                                                                        el: scrollbarEl,
-                                                                                                                        draggable: true,
-                                                                                                                        hide: false,
-                                                                                                                        dragSize: 150,
-                                                                                                                    },
-                                                                                                                    breakpoints: {
-                                                                                                                        320: {
-                                                                                                                            slidesPerView: 1.5,
-                                                                                                                            spaceBetween: 10,
-                                                                                                                        },
-                                                                                                                        480: {
-                                                                                                                            slidesPerView: 2.5,
-                                                                                                                            spaceBetween: 20,
-                                                                                                                        },
-                                                                                                                        640: {
-                                                                                                                            slidesPerView: 3.5,
-                                                                                                                            spaceBetween: 30,
-                                                                                                                        },
-                                                                                                                        768: {
-                                                                                                                            slidesPerView: 4.4,
-                                                                                                                            spaceBetween: 10,
-                                                                                                                        },
-                                                                                                                        1200: {
-                                                                                                                            slidesPerView: 5,
-                                                                                                                            spaceBetween: 10,
-                                                                                                                        },
-                                                                                                                    },
-                                                                                                                });
+<!-- ===================== RECENT POSTS ===================== -->
+<section class="section section-muted">
+    <div class="srv-container">
+        <div class="section-head-row">
+            <div class="section-head reveal">
+                <span class="eyebrow">Recent posts</span>
+                <h2>News & stories from SRV</h2>
+            </div>
+            <a class="btn btn-outline reveal" asp-controller="Home" asp-action="News">All news <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="news-grid">
+            @for (var i = 0; i < posts.Length; i++)
+            {
+                var post = posts[i];
+                <article class="n-card reveal" data-delay="@(i + 1)">
+                    <div class="n-card-media"><img src="@Url.Content(post.Img)" alt="@post.Title" loading="lazy" decoding="async" /></div>
+                    <div class="n-card-body">
+                        <div class="n-card-meta">@post.Meta</div>
+                        <h3>@post.Title</h3>
+                        <p>@post.Text</p>
+                        <a class="link-arrow" asp-controller="Home" asp-action="News">Read more <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+</section>
 
-                                                                                                                // Update scrollbar and Swiper instance
-                                                                                                                swiperInstance.scrollbar.updateSize();
-                                                                                                                swiperInstance.update();
-                                                                                                                swiperTarget.addClass('finally-initialized')
-                                                                                                            }
-                                                                                                        });
+<!-- ===================== DEALER CTA ===================== -->
+<section class="section-sm">
+    <div class="srv-container">
+        <div class="cta-band reveal">
+            <div>
+                <h2>Grow your business with SRV</h2>
+                <p>Market-ready products, competitive wholesale pricing and dependable logistics. Join our dealer & distributor network today.</p>
+            </div>
+            <div class="btn-row">
+                <a class="btn btn-dark" asp-controller="Home" asp-action="DistributorForm">Become a Dealer <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="btn btn-light" href="https://wa.me/919920216620" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp us</a>
+            </div>
+        </div>
+    </div>
+</section>
 
-                                                                        </script>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
+@section Scripts {
+    <script src="~/js/swiper-bundle.min.js"></script>
+    <script>
+        new Swiper('.srv-hero-swiper', {
+            loop: true,
+            speed: 700,
+            autoplay: { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true },
+            pagination: { el: '.srv-hero-swiper .swiper-pagination', clickable: true },
+            navigation: { nextEl: '.srv-hero-swiper .swiper-button-next', prevEl: '.srv-hero-swiper .swiper-button-prev' }
+        });
 
+        // Product groups: one row first, "Show all" reveals the rest.
+        document.querySelectorAll('[data-show-all]').forEach(function (btn) {
+            var grid = document.getElementById(btn.dataset.showAll);
+            var label = btn.querySelector('span');
+            function hiddenCount() {
+                var n = 0;
+                grid.querySelectorAll('.p-card').forEach(function (c) { if (c.offsetParent === null) n++; });
+                return n;
+            }
+            function sync() {
+                if (!grid.classList.contains('is-collapsed')) { btn.hidden = false; return; }
+                var rail = getComputedStyle(grid).display === 'flex';
+                btn.hidden = !rail && hiddenCount() === 0;
+            }
+            btn.addEventListener('click', function () {
+                var open = grid.classList.toggle('is-collapsed') === false;
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                label.textContent = open ? 'Show less' : 'Show all';
+                grid.querySelectorAll('.reveal').forEach(function (c) { c.classList.add('is-visible'); });
+                if (!open) grid.closest('.product-group').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            sync();
+            window.addEventListener('resize', sync);
+        });
+    </script>
+}
 
-                                                @* <div class="cards-container">
-
-                                                    <div class="cards">
-                                                        <h3>SRV – Z4 CARBONPODS</h3>
-                                                        <img src="~/images/Products/AIR GUARD.png" alt="AIR GUARD">
-                                                    </div>
-
-                                                    <div class="cards">
-                                                        <h3>SRV – W2 ROYALPODS</h3>
-                                                            <img src="~/images/Products/HYDORGEL FILM SRV.png" alt="HYDORGEL FILM SRV">
-                                                    </div>
-
-                                                    <div class="cards">
-                                                        <h3>SRV – W2 BONDPODS</h3>
-                                                                <img src="~/images/Products/ULTRA GUARDnew.png" alt="ULTRA GUARDnew">
-                                                    </div>
-
-                                                    <div class="cards">
-                                                        <h3>SRV – W1 HEXAPODS</h3>
-                                                                    <img src="~/images/Products/MAGIC GUARD.png" alt="ULTRA_GUARD-removebg-preview">
-                                                    </div>
-                                                      <div class="cards">
-                                                        <h3>SRV – W2 BONDPODS</h3>
-                                                                <img src="~/images/Products/ULTRA GUARDnew.png" alt="ULTRA GUARDnew">
-                                                    </div>
-
-                                                    <div class="cards">
-                                                        <h3>SRV – W1 HEXAPODS</h3>
-                                                                    <img src="~/images/Products/MAGIC GUARD.png" alt="ULTRA_GUARD-removebg-preview">
-                                                    </div>
-
-                                                </div> *@
-                                            </section>
-
-                                            <section class="new-arrival-bg section-container">
-                                                <div class="wrapper">
-                                                    <div class="new-arrival  wow fadeInUp">
-                                                        <div class="new-arrival-txt">
-                                                            <h1 class="heading">SRV Kinetic<br>Screen Protector Cutting Machine</h1>
-                                                            <div class="description">
-                                                                As a new model of screen protector cutting machine, the SRV Kinetic is designed to meet the needs of
-                                                                devices across all screen sizes — from small smartwatches to large PC monitors. It offers precise
-                                                                and reliable cutting performance for a wide range of devices.
-                                                                It also comes with enhanced convenience features, including mobile app connectivity and optional
-                                                                automatic parameter adjustment, making operation easier, faster, and more efficient.
-                                                                The SRV Kinetic Screen Protector Cutting Machine is the latest innovation from SRV, designed to deliver fast, precise, and professional screen protector cutting for a wide range of smart devices. From compact smartwatches to large PC monitors, SRV Kinetic supports multiple screen sizes with exceptional accuracy, making it the ideal solution for mobile accessory stores, repair centres, distributors, and screen protector businesses.
-                                                                Built with advanced cutting technology, the SRV Kinetic ensures clean edges, accurate dimensions, and consistent performance. With seamless mobile app integration and optional automatic parameter adjustment, users can create perfect screen protectors quickly and efficiently while reducing manual setup time.
-
-                                                            </div>
-                                                            <div class="more-btn"><a asp-controller="Home" asp-action="Kinetic">More detail</a></div>
-                                                        </div>
-                                                        <picture class="new-arrival-pic">
-                                                            <img src="~/images/Products/KINETIC.png"
-                                                                 alt="SRV-CUT 180TPro screen protector machine">
-                                                            </picture>
-                                                        </div>
-                                                    </div>
-                                                </section>
-
-                                                <section class="section-container">
-                                                    <div class="wrapper">
-                                                        <div class="index-video">
-                                                            <div class="video-player">
-                                                                <div class="play-container">
-                                                                    <video controls
-                                                                     poster="~/images/Slider/slidernew.png"
-                                                                        style="width:100%; max-width:100%; height:auto; display:block; margin:0 auto;">
-                                                                        <source src="~/images/Videos/srv machine video.mp4" type="video/mp4">
-                                                                     </video>
-                                                                    </div>
-                                                                </div>
-                                                            <div class="video-sum">
-                                                                <h3>SRV Kinetic Smart<br>Screen Protector Cutting Machine</h3>
-                                                                <p class="video-des">
-                                                                
-                                                                    The SRV Kinetic Smart Screen Protector Cutting Machine is SRV's latest-generation 
-                                                                    intelligent cutting device, designed for mobile accessory businesses, repair shops, 
-                                                                   and screen protector retailers. With advanced precision cutting technology, this smart machine supports a wider range of devices and materials, delivering fast, accurate, and professional results.
-                                                                   Equipped with automatic cutting parameter adjustment, the SRV Kinetic Smart Machine optimizes cutting settings based on the selected material, ensuring maximum precision while reducing errors. It effortlessly cuts hydrogel films, TPU screen protectors, 7H, and 9H super-hard tempered screen protector materials, making it the ideal all-in-one screen protector cutting solution.
-                                                                </p>
-
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </section>
-
-                                                <section>
-                                                    <div class="index-about-bg">
-                                                        <div class="wrapper">
-                                                            <div class="index-culture">
-                                                             <div class="heading">"Power of Dream - Believe in your dreams, create your future."</div>
-                                                                <div class="culture-content">
-                                                                    We believe technology should simplify life and bring joy to everyday
-                                                                    experiences. Our commitment is to craft intuitive,delightful products that seamlessly integrate into
-                                                                    daily routines, enhancing the lives of people worldwide.
-                                                                </div>
-                                                                <div class="more-btn"><a asp-controller="Home" asp-action="AboutUs">More detail</a></div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </section>
-
-                                                <section>
-                                                    <div class="index-agent-bg">
-                                                        <div class="wrapper">
-                                                        </div>
-                                                    </div>
-                                                </section>
-
-
-                                                <section class="section-container">
-                                                    <div class="wrapper">
-                                                        <h3 class="wrapper-title">Recent Post</h3>
-                                                        <ul class="index-news-list">
-
-                                                            <li>
-                                                                <div class="news-box">
-                                                                    <div class="news-box-i">
-                                                                        <img src="~/images/About/slidenew1srv.png" alt="Notice of Chinese New Year Holiday Schedule">
-                                                                    </div>
-                                                                    <div class="news-box-t">
-                                                                        <a class="new-title" href="News/378.html">Power Of Dream</a>
-                                                                        <div class="news-box-d">
-                                                                            Every business starts with a dream — the dream to grow, to expand, to
-                                                                            lead.
-
-                                                                            SRV empowers those dreams by offering:
-
-                                                                            ✔ Market-ready, high-performance products
-                                                                            ✔ Efficient distribution and logistics support
-                                                                            ✔ Competitive pricing with strong margins
-
-                                                                            We are more than a brand — we are the strength behind your business dreams.
-                                                                        </div>
-                                                                                <div class="news-more"><a asp-action="News"  asp-controller="Home" >More details</a></div>
-                                                                            
-                                                                    </div>
-                                                                </div>
-                                                            </li>
-
-                                                            <li>
-                                                                <div class="news-box">
-                                                                    <div class="news-box-i">
-                                                                        <img src="~/images/News/slider1.png" alt="Notice on Product Discontinuation and Trade-In Program">
-                                                                    </div>
-                                                                    <div class="news-box-t">
-                                                                        <a class="new-title" href="News/377.html">
-                                                                            New Lunched Products
-                                                                        </a>
-                                                                        <div class="news-box-d">
-                                                                           This new model replaces our previous cutting machine, which has been discontinued due 
-                                                                           to the unavailability of certain critical components. The latest version incorporates
-                                                                           upgraded hardware, improved software, and expanded device support to ensure a better 
-                                                                           experience for our customers.
-                                                                        </div>
-                                                                                    <div class="news-more"><a asp-action="News" asp-controller="Home">More details</a></div>
-                                                                    </div>
-                                                                </div>
-                                                            </li>
-
-                                                            <li>
-                                                                <div class="news-box">
-                                                                    <div class="news-box-i">
-                                                                        <img src="~/images/News/slide.png" alt="Key Upgrades of the SRV-CUT 180TPro Screen Protector Machine">
-                                                                    </div>
-                                                                    <div class="news-box-t">
-                                                                        <a class="new-title" href="News/376.html">Key Upgrades of the SRV Screen Protector Machine</a>
-                                                                        <div class="news-box-d">
-                                                                            The SRV Screen Protector Cutting Machine was developed to address these
-                                                                            evolving demands. In this guide, we compare the 180TPro with previous-generation cutting
-                                                                            machines and explain how its upgrades translate into real business value.
-                                                                        </div>
-                                                                                        <div class="news-more"><a asp-action="News" asp-controller="Home">More details</a></div>
-                                                                    </div>
-                                                                </div>
-                                                            </li>
-
-                                                            <li>
-                                                                <div class="news-box">
-                                                                    <div class="news-box-i">
-                                                                        <img src="~/images/News/slidenew.jpeg" alt="Meeting SRV India at Philippines SME EXPO 2025">
-                                                                    </div>
-                                                                    <div class="news-box-t">
-                                                                        <a class="new-title" href="News/375.html">SRV Philosophys</a>
-                                                                        <div class="news-box-d">
-                                                                            Service + Relation = Victory
-
-                                                                            Our philosophy is simple and powerful:
-                                                                             Service: Prompt support, fast delivery, and seamless business operations
-                                                                             Relation: Long-term partnerships built on trust and transparency
-
-                                                                            This principle drives everything we do, ensuring mutual growth and lasting success for our
-                                                                            partners.
-                                                                        </div>
-                                                                             <div class="news-more"><a asp-action="News" asp-controller="Home">More details</a></div>
-                                                                    </div>
-                                                                </div>
-                                                            </li>
-
-                                                        </ul>
-                                                    </div>
-                                                </section>
+@functions {
+    public record HomeCard(string Name, string Tag, string Img, string Action, int? Id, string Badge, string? Stock = null);
+}

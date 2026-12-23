@@ -2,128 +2,33 @@
     ViewData["Title"] = "Cookie Policy";
 }
 
-<style>
-    body {
-        margin: 0;
-        font-family: 'Segoe UI', sans-serif;
-        background: #f4f7fb;
-        color: #333;
-    }
+<section class="page-hero">
+    <div class="srv-container">
+        <ol class="crumbs">
+            <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li>Cookie Policy</li>
+        </ol>
+        <span class="eyebrow">Policies</span>
+        <h1>Cookie Policy</h1>
+        <p class="lead">Effective date: 2026. How SRV India uses cookies and similar technologies.</p>
+    </div>
+</section>
+<div class="srv-container legal-layout">
 
-    .herop1{
-        background: linear-gradient(120deg, #1e3c72, #2a5298);
-        color: white;
-        padding: 1px 0px;
-        text-align: center;
-    }
-
-        .hero h1 {
-            margin: 0px;
-            font-size: 10px;
-        }
-
-        .hero p {
-            margin-top: 10px;tdyh
-            opacity: 0.9;
-        }
-
-    .wrapper-c {
-        display: flex;
-        max-width: 1200px;
-        margin: 30px auto;
-        gap: 20px;
-    }
-
-    .sidebar {
-        width: 250px;
-        position: sticky;
-        top: 20px;
-        height: fit-content;
-        background: #fff;
-        padding: 20px;
-        border-radius: 10px;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-    }
-
-        .sidebar a {
-            display: block;
-            padding: 8px;
-            color: #2a5298;
-            text-decoration: none;
-            font-size: 14px;
-            margin-bottom: 5px;
-            border-radius: 5px;
-        }
-
-            .sidebar a:hover {
-                background: #eaf1ff;
-            }
-
-    .content {
-        flex: 1;
-        background: white;
-        padding: 30px;
-        border-radius: 10px;
-        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-    }
-
-    .section {
-        margin-bottom: 40px;
-    }
-
-        .section h2 {
-            color: #1e3c72;
-            border-left: 5px solid #2a5298;
-            padding-left: 10px;
-        }
-
-        .section p {
-            line-height: 1.7;
-            margin-top: 10px;
-        }
-
-        .section ul {
-            padding-left: 20px;
-        }
-
-        .section li {
-            margin-bottom: 8px;
-        }
-
-    .highlight {
-        background: #f1f6ff;
-        border-left: 5px solid #2a5298;
-        padding: 15px;
-        border-radius: 6px;
-    }
-
-    
-    @@media (max-width: 800px) {
-        .wrapper-c {
-            flex-direction: column;
-        }
-        /* 👇 This line is IMPORTANT */
-        .sidebar {
-            order: 2; /* move sidebar below */
-            width: 100%;
-        }
-
-        .content {
-            order: 1; /* content comes first */
-        }
-    }
-</style>
-
-<!-- HERO -->
-<div class="herop1">
-    <h1>Cookie Policy</h1>
-    <p>Effective Date: 2026 | SRV India Data Protection Commitment</p>
-</div>
-
-<div class="wrapper-c">
+    <nav class="legal-nav" aria-label="On this page">
+        <strong>On this page</strong>
+        <a href="#info">Introduction</a>
+        <a href="#use">What are cookies?</a>
+        <a href="#legal">Similar technologies</a>
+        <a href="#sharing">Why we use cookies</a>
+        <a href="#rights">Types of cookies</a>
+        <a href="#security">Cookie preferences</a>
+        <a href="#cookies">Update & review</a>
+        <a href="#contact">Contact us</a>
+    </nav>
 
     <!-- CONTENT -->
-    <div class="content">
+    <div class="legal-content">
 
         <div id="info" class="section">
             <h2><b>1.  INTRODUCTION</b></h2>
@@ -200,12 +105,7 @@
             <h2><b>8.  CONTACT US</b></h2>
             <p>
                 You may contact us at 
-                <a href="mailto:care@SRV Indiaindia.in"
-                   style="color:#1e3c72; font-weight:bold; text-decoration:none;"
-                   onmouseover="this.style.color='#ff6600'; this.style.textDecoration='underline';"
-                   onmouseout="this.style.color='#1e3c72'; this.style.textDecoration='none';">
-                   Contact@srvindia.co.in
-                </a> 
+                <a href="mailto:contact@srvindia.co.in">contact@srvindia.co.in</a> 
                 to know further about the use of cookie on our websites.
             </p>
         </div>

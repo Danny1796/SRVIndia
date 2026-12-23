@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-5">
+        <div class="a-card a-card-body text-center py-5">
+            <span class="d-inline-flex align-items-center justify-content-center mb-3"
+                  style="width:76px;height:76px;border-radius:24px;background:var(--a-danger-soft);color:var(--a-danger);font-size:2rem">
+                <i class="fa fa-lock"></i>
+            </span>
+            <h2 class="fs-5 fw-bold">You don't have access to this page</h2>
+            <p class="text-muted mb-4">Your account hasn't been given the right to open this page. Ask a SuperAdmin to grant it to you.</p>
+            <a asp-controller="Admin" asp-action="Dashboard" class="a-btn a-btn-primary a-btn-block"><i class="fa fa-house"></i> Back to dashboard</a>
+        </div>
+    </div>
+</div>

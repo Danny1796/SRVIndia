@@ -1,0 +1,147 @@
+@model SRVIndia.Models.AdminUserFormViewModel
+@using SRVIndia.Security
+@using SRVIndia.Models
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit User" : "Add User";
+    ViewData["Subtitle"] = Model.IsEdit ? "@" + Model.Username : "Create an admin account";
+    ViewData["BackUrl"] = Url.Action("Index");
+}
+
+<form asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="a-alert err"></div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="a-card a-card-body h-100">
+                <div class="a-card-title"><i class="fa fa-id-card"></i> Account</div>
+
+                <div class="a-field">
+                    <label asp-for="FullName"></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name" placeholder="e.g. Rahul Sharma" />
+                    <span asp-validation-for="FullName"></span>
+                </div>
+                <div class="a-field">
+                    <label asp-for="Username"></label>
+                    <input asp-for="Username" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. rahul" />
+                    <span asp-validation-for="Username"></span>
+                </div>
+                <div class="a-field">
+                    <label asp-for="Email"></label>
+                    <input asp-for="Email" class="form-control" type="email" inputmode="email" autocapitalize="none" placeholder="name@example.com" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-6 a-field">
+                        <label asp-for="Password"></label>
+                        <div class="position-relative">
+                            <input asp-for="Password" class="form-control pe-5" autocomplete="new-password" />
+                            <button type="button" class="btn position-absolute top-50 end-0 translate-middle-y text-muted" data-toggle-pw="Password" aria-label="Show password"><i class="fa fa-eye"></i></button>
+                        </div>
+                        <div class="a-help">@(Model.IsEdit ? "Leave blank to keep the current password." : "At least 8 characters.")</div>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+                    <div class="col-sm-6 a-field">
+                        <label asp-for="ConfirmPassword"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword"></span>
+                    </div>
+                </div>
+
+                <div class="a-switch-row border-top">
+                    <div>
+                        <div class="t">Account active</div>
+                        <div class="d">Disabled users cannot sign in.</div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input asp-for="IsActive" class="form-check-input" role="switch" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="a-card a-card-body h-100">
+                <div class="a-card-title"><i class="fa fa-shield-halved"></i> Role</div>
+
+                <label class="a-option">
+                    <input type="radio" name="Role" value="@AdminRoles.Admin" @(Model.Role != AdminRoles.SuperAdmin ? "checked" : "") />
+                    <span class="icon"><i class="fa fa-user"></i></span>
+                    <span><span class="t d-block">Admin</span><span class="d">Access only to the pages set below, as Read only or Add &amp; Edit.</span></span>
+                    <span class="tick"><i class="fa fa-check"></i></span>
+                </label>
+                <label class="a-option">
+                    <input type="radio" name="Role" value="@AdminRoles.SuperAdmin" @(Model.Role == AdminRoles.SuperAdmin ? "checked" : "") />
+                    <span class="icon"><i class="fa fa-crown"></i></span>
+                    <span><span class="t d-block">SuperAdmin</span><span class="d">All pages, plus managing users and rights.</span></span>
+                    <span class="tick"><i class="fa fa-check"></i></span>
+                </label>
+                <span asp-validation-for="Role"></span>
+
+                <div id="pageRights">
+                    <div class="a-card-title mt-3"><i class="fa fa-lock-open"></i> Page rights</div>
+                    <span asp-validation-for="PageLevels" class="d-block mb-2"></span>
+                    <p class="a-help mt-0 mb-2"><b>Read only</b>: can open and view the page. <b>Add &amp; Edit</b>: can also add, change, hide and delete.</p>
+                    @foreach (var pg in AdminPages.Grantable)
+                    {
+                        var level = Model.LevelFor(pg.Key);
+                        <div class="a-right">
+                            <div class="a-right-head">
+                                <span class="icon"><i class="fa @pg.Icon"></i></span>
+                                <span><span class="t d-block">@pg.Title</span><span class="d">@pg.Description</span></span>
+                            </div>
+                            <div class="a-seg" role="radiogroup" aria-label="@pg.Title access">
+                                @foreach (var (value, text, icon) in new[] {
+                                    (AccessLevels.None, "No access", "fa-ban"),
+                                    (AccessLevels.Read, "Read only", "fa-eye"),
+                                    (AccessLevels.Edit, "Add & Edit", "fa-pen") })
+                                {
+                                    <label>
+                                        <input type="radio" name="PageLevels[@pg.Key]" value="@value" checked="@(level == value)" />
+                                        <span><i class="fa @icon"></i> @text</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div id="superAdminNote" class="a-alert info mt-3 mb-0" style="display:none">
+                    <i class="fa fa-triangle-exclamation"></i><span>SuperAdmins can do everything. Give this role only to people you trust.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a-sticky-actions">
+        <a asp-action="Index" class="a-btn a-btn-light">Cancel</a>
+        <button type="submit" class="a-btn a-btn-primary"><i class="fa fa-floppy-disk"></i> @(Model.IsEdit ? "Save changes" : "Create user")</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            function syncOptions() {
+                document.querySelectorAll('label.a-option').forEach(function (o) {
+                    o.classList.toggle('checked', o.querySelector('input').checked);
+                });
+                var role = document.querySelector('input[name="Role"]:checked');
+                var isSuper = role && role.value === '@AdminRoles.SuperAdmin';
+                document.getElementById('pageRights').style.display = isSuper ? 'none' : '';
+                document.getElementById('superAdminNote').style.display = isSuper ? '' : 'none';
+            }
+            document.querySelectorAll('.a-option input').forEach(function (i) { i.addEventListener('change', syncOptions); });
+            syncOptions();
+
+            document.querySelectorAll('[data-toggle-pw]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var ids = [b.dataset.togglePw, 'ConfirmPassword'];
+                    var show = document.getElementById(ids[0]).type === 'password';
+                    ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.type = show ? 'text' : 'password'; });
+                    b.querySelector('i').className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+                });
+            });
+        })();
+    </script>
+}

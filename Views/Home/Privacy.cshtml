@@ -2,134 +2,22 @@
     ViewData["Title"] = "Privacy Policy";
 }
 
-<style>
-    body {
-        margin: 0;
-        font-family: 'Segoe UI', sans-serif;
-        background: #f4f7fb;
-        color: #333;
-    }
-
-    .herop1{
-        background: linear-gradient(120deg, #1e3c72, #2a5298);
-        color: white;
-        padding: 1px 0px;
-        text-align: center;
-    }
-
-        .hero h1 {
-            margin: 0;
-            font-size: 2rem;
-        }
-
-        .hero p {
-            margin-top: 10px;
-            opacity: 0.9;
-            font-size: 1.1rem;
-        }
-
-    .wrapper {
-        display: flex;
-        max-width: 1200px;
-        margin: 30px auto;
-        gap: 20px;
-    }
-
-    .sidebar {
-        width: 250px;
-        position: sticky;
-        top: 20px;
-        height: fit-content;
-        background: #fff;
-        padding: 20px;
-        border-radius: 10px;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-    }
-
-        .sidebar a {
-            display: block;
-            padding: 8px;
-            color: #2a5298;
-            text-decoration: none;
-            font-size: 14px;
-            margin-bottom: 5px;
-            border-radius: 5px;
-        }
-
-            .sidebar a:hover {
-                background: #eaf1ff;
-            }
-
-    .content {
-        flex: 1;
-        background: white;
-        padding: 30px;
-        border-radius: 10px;
-        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-    }
-
-    .section {
-        margin-bottom: 40px;
-    }
-
-        .section h2 {
-            color: #1e3c72;
-            border-left: 5px solid #2a5298;
-            padding-left: 10px;
-        }
-
-        .section p {
-            line-height: 1.7;
-            margin-top: 10px;
-        }
-
-        .section ul {
-            padding-left: 20px;
-        }
-
-        .section li {
-            margin-bottom: 8px;
-        }
-
-    .highlight {
-        background: #f1f6ff;
-        border-left: 5px solid #2a5298;
-        padding: 15px;
-        border-radius: 6px;
-    }
-
-    .footer {
-        text-align: center;
-        padding: 20px;
-        font-size: 14px;
-        color: #777;
-    }
-    @@media (max-width: 900px) {
-        .wrapper {
-            flex-direction: column;
-        }
-        /* 👇 This line is IMPORTANT */
-        .sidebar {
-            order: 2; /* move sidebar below */
-            width: 100%;
-        }
-
-        .content {
-            order: 1; /* content comes first */
-        }
-    }
-</style>
-
-<!-- HERO -->
-<div class="herop1">
-    <h1>Privacy Policy</h1>
-    <p>Effective Date: 2026 | SRV India Data Protection Commitment</p>
-</div>
-
-<div class="wrapper">
+<section class="page-hero">
+    <div class="srv-container">
+        <ol class="crumbs">
+            <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li>Privacy Policy</li>
+        </ol>
+        <span class="eyebrow">Policies</span>
+        <h1>Privacy Policy</h1>
+        <p class="lead">Effective date: 2026. SRV India's commitment to protecting your data.</p>
+    </div>
+</section>
+<div class="srv-container legal-layout">
 
     <!-- SIDEBAR -->
-    <div class="sidebar">
+    <nav class="legal-nav" aria-label="On this page">
+        <strong>On this page</strong>
         <a href="#info">Information</a>
         <a href="#use">Use of Data</a>
         <a href="#legal">Legal Basis</a>
@@ -138,10 +26,10 @@
         <a href="#security">Security</a>
         <a href="#cookies">Cookies</a>
         <a href="#contact">Contact</a>
-    </div>
+    </nav>
 
     <!-- CONTENT -->
-    <div class="content">
+    <div class="legal-content">
 
         <div id="info" class="section">
             <h2>1. Information We Collect</h2>
@@ -232,7 +120,7 @@
         <div id="contact" class="section">
             <h2>8. Contact Us</h2>
             <div class="highlight">
-                Email: Contact@srvindia.co.in
+                Email: <a href="mailto:contact@srvindia.co.in">contact@srvindia.co.in</a>
             </div>
         </div>
 

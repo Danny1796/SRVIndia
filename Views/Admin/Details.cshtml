@@ -1,241 +1,78 @@
-﻿@model SRVIndia.Models.Enquiries
-
+@model SRVIndia.Models.Enquiries
+@inject SRVIndia.Security.IPermissionService Permissions
 @{
-    ViewData["Title"] = "Enquiry Details";
+    var name = string.IsNullOrWhiteSpace(Model.PersonName) ? "Unknown" : Model.PersonName;
+    ViewData["Title"] = name;
+    ViewData["Subtitle"] = $"Enquiry #{Model.Id}";
+    ViewData["BackUrl"] = Url.Action("Index");
+
+    var digits = new string((Model.MobileNo ?? "").Where(char.IsDigit).ToArray());
+    var waDigits = digits.Length == 10 ? "91" + digits : digits;
+    var waText = Uri.EscapeDataString($"Hello {name}, thank you for your enquiry with SRV India" +
+        (string.IsNullOrWhiteSpace(Model.ProductName) ? "." : $" about {Model.ProductName}."));
+    var mailSubject = Uri.EscapeDataString("Re: Your enquiry with SRV India");
+    var location = string.Join(", ", new[] { Model.City, Model.States }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
-<style>
-    body {
-        background: #f5f7fb;
-    }
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="a-card a-card-body text-center">
+            <span class="a-avatar mx-auto mb-2" style="width:72px;height:72px;font-size:1.6rem;background:var(--a-primary-soft);color:var(--a-primary)">@char.ToUpperInvariant(name[0])</span>
+            <div class="fw-bold fs-5">@name</div>
+            <div class="text-muted small mb-2">@(string.IsNullOrEmpty(location) ? "Location not provided" : location)</div>
+            <span class="a-chip @(Model.IsReply ? "ok" : "warn")">
+                <i class="fa @(Model.IsReply ? "fa-circle-check" : "fa-hourglass-half")"></i>
+                @(Model.IsReply ? "Replied" : "Awaiting reply")
+            </span>
 
-    .details-card {
-        border: none;
-        border-radius: 15px;
-        overflow: hidden;
-    }
+            <div class="a-actions mt-3">
+                <a class="a-action call @(digits.Length == 0 ? "disabled" : "")" href="tel:@digits"><i class="fa fa-phone"></i>Call</a>
+                <a class="a-action wa @(waDigits.Length < 10 ? "disabled" : "")" href="https://wa.me/@waDigits?text=@waText" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i>WhatsApp</a>
+                <a class="a-action mail @(string.IsNullOrWhiteSpace(Model.UserEmail) ? "disabled" : "")" href="mailto:@Model.UserEmail?subject=@mailSubject"><i class="fa fa-envelope"></i>Email</a>
+            </div>
+        </div>
+    </div>
 
-    .details-header {
-        background: linear-gradient(90deg, #0d6efd, #0b5ed7);
-        color: #fff;
-        padding: 18px 25px;
-    }
-
-        .details-header h3 {
-            margin: 0;
-            font-size: 1.5rem;
-            font-weight: 600;
-        }
-
-    .detail-item {
-        padding: 15px 0;
-        border-bottom: 1px solid #ececec;
-    }
-
-        .detail-item:last-child {
-            border-bottom: none;
-        }
-
-    .detail-label {
-        font-weight: 600;
-        color: #555;
-    }
-
-    .detail-value {
-        color: #212529;
-        word-break: break-word;
-    }
-
-    .message-box {
-        background: #f8f9fa;
-        border-left: 4px solid #0d6efd;
-        padding: 15px;
-        border-radius: 8px;
-        white-space: pre-wrap;
-    }
-
-    .card-footer {
-        background: #fff;
-        border-top: 1px solid #eee;
-    }
-
-    @@media (max-width: 767px) {
-
-        .details-header {
-            text-align: center;
-        }
-
-            .details-header .btn {
-                margin-top: 10px;
-                width: 100%;
+    <div class="col-lg-7">
+        <div class="a-card a-card-body">
+            <div class="a-card-title"><i class="fa fa-address-card"></i> Contact details</div>
+            <div class="a-kv"><i class="fa fa-phone"></i><div><div class="k">Mobile</div><div class="v">@(Model.MobileNo ?? "—")</div></div></div>
+            <div class="a-kv"><i class="fa fa-envelope"></i><div><div class="k">Email</div><div class="v">@(Model.UserEmail ?? "—")</div></div></div>
+            <div class="a-kv"><i class="fa fa-location-dot"></i><div><div class="k">Location</div><div class="v">@(string.IsNullOrEmpty(location) ? "—" : location)</div></div></div>
+            <div class="a-kv"><i class="fa fa-box"></i><div><div class="k">Product</div><div class="v">@(Model.ProductName ?? "—")</div></div></div>
+            <div class="a-kv"><i class="fa fa-briefcase"></i><div><div class="k">Business type</div><div class="v">@(Model.BusinessType ?? "—")</div></div></div>
+            @if (Model.CreatedAt.Year > 2000)
+            {
+                <div class="a-kv"><i class="fa fa-calendar"></i><div><div class="k">Received</div><div class="v">@Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")</div></div></div>
             }
+        </div>
 
-        .detail-item {
-            padding: 12px 0;
-        }
-
-        .detail-label {
-            margin-bottom: 5px;
-        }
-
-        .card-footer .btn {
-            width: 100%;
-        }
-    }
-</style>
-
-@* <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Customer Detail View</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-</head>
-<body class="bg-light">
- *@
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card shadow-lg border-0 rounded-4">
-                    <div class="card-header bg-gradient bg-primary text-white rounded-top-4">
-                        <h3 class="mb-0"><i class="bi bi-person-circle me-2"></i> Customer Profile</h3>
-                    </div>
-                    <div class="card-body p-4">
-
-                        <!-- Profile Info -->
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <h6 class="text-muted"><i class="bi bi-person-fill me-2"></i>Name</h6>
-                            <p class="fs-5 fw-semibold">@Model.PersonName</p>
-                            </div>
-                            <div class="col-md-6">
-                                <h6 class="text-muted"><i class="bi bi-envelope-fill me-2"></i>Email</h6>
-                                <p class="fs-5 fw-semibold">@Model.UserEmail</p>
-                            </div>
-                        </div>
-
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <h6 class="text-muted"><i class="bi bi-phone-fill me-2"></i>Mobile No.</h6>
-                                <p class="fs-5 fw-semibold">@Model.MobileNo</p>
-                            </div>
-                            <div class="col-md-6">
-                                <h6 class="text-muted"><i class="bi bi-geo-alt-fill me-2"></i>Location</h6>
-                                <p class="fs-5 fw-semibold">@Model.City</p>
-                            </div>
-                        </div>
-
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <h6 class="text-muted"><i class="bi bi-box-seam me-2"></i>Product Name</h6>
-                                <span class="badge bg-info text-dark fs-6">Glass</span>
-                            </div>
-                            <div class="col-md-6">
-                                <h6 class="text-muted"><i class="bi bi-briefcase-fill me-2"></i>Business Type</h6>
-                                <span class="badge bg-success fs-6">@Model.BusinessType</span>
-                            </div>
-                        </div>
-
-                        <div class="row mb-4">
-                            <div class="col-12">
-                                <h6 class="text-muted"><i class="bi bi-chat-left-text-fill me-2"></i>Message</h6>
-                            <p class="fs-5 fst-italic">@Model.UserMessage</p>
-                            </div>
-                        </div>
-
-                        <!-- Action Buttons -->
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="index.html" class="btn btn-outline-secondary">
-                                <i class="bi bi-arrow-left-circle me-1"></i> Back
-                            </a>
-                            <button class="btn btn-warning">
-                                <i class="bi bi-pencil-square me-1"></i> Edit
-                            </button>
-                            <button class="btn btn-danger">
-                                <i class="bi bi-trash-fill me-1"></i> Delete
-                            </button>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
+        <div class="a-card a-card-body mt-3">
+            <div class="a-card-title"><i class="fa fa-message"></i> Message</div>
+            @if (string.IsNullOrWhiteSpace(Model.UserMessage))
+            {
+                <div class="text-muted">No message was included.</div>
+            }
+            else
+            {
+                <div style="white-space:pre-wrap;line-height:1.6">@Model.UserMessage</div>
+            }
         </div>
     </div>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-@* </body>
-</html>
-
- *@
-
-@* <div class="container py-4">
-
-    <div class="card shadow details-card">
-
-        <div class="details-header d-flex flex-column flex-md-row justify-content-between align-items-center">
-            <h3>Enquiry Details #@Model.Id</h3>
-
-            <a asp-action="Index" class="btn btn-light btn-sm mt-3 mt-md-0">
-                ← Back to List
-            </a>
-        </div>
-
-        <div class="card-body">
-
-            <div class="row detail-item">
-                <div class="col-md-3 detail-label">
-                    Full Name
-                </div>
-                <div class="col-md-9 detail-value">
-                    @Model.PersonName
-                </div>
-            </div>
-
-            <div class="row detail-item">
-                <div class="col-md-3 detail-label">
-                    Email Address
-                </div>
-                <div class="col-md-9 detail-value">
-                    <a href="mailto:@Model.UserEmail">
-                        @Model.UserEmail
-                    </a>
-                </div>
-            </div>
-
-            <div class="row detail-item">
-                <div class="col-md-3 detail-label">
-                    Business Type
-                </div>
-                <div class="col-md-9 detail-value">
-                    @Model.BusinessType
-                </div>
-            </div>
-
-            <div class="row detail-item">
-                <div class="col-md-3 detail-label">
-                    User Message
-                </div>
-                <div class="col-md-9">
-                    <div class="message-box">
-                        @Model.UserMessage
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="card-footer text-md-end text-center">
-            <a asp-action="Index" class="btn btn-secondary px-4">
-                Close
-            </a>
-        </div>
-
-    </div>
-
 </div>
- *@
+
+<form asp-action="ToggleReply" asp-route-id="@Model.Id" method="post" class="a-sticky-actions">
+    <a asp-action="Index" class="a-btn a-btn-light"><i class="fa fa-arrow-left"></i> Back</a>
+    @if (!await Permissions.CanEditAsync(SRVIndia.Security.AdminPages.Enquiries))
+    {
+        <span class="a-chip"><i class="fa fa-eye"></i>Read only</span>
+    }
+    else if (Model.IsReply)
+    {
+        <button type="submit" class="a-btn a-btn-light"><i class="fa fa-rotate-left"></i> Mark as pending</button>
+    }
+    else
+    {
+        <button type="submit" class="a-btn a-btn-success"><i class="fa fa-check"></i> Mark as replied</button>
+    }
+</form>

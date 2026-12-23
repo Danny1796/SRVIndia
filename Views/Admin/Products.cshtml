@@ -1,0 +1,141 @@
+@model List<SRVIndia.Models.CatalogProduct>
+@using SRVIndia.Security
+@inject IPermissionService Permissions
+@{
+    var canEdit = await Permissions.CanEditAsync(AdminPages.Products);
+    ViewData["Title"] = "Products";
+    var live = Model.Count(p => p.IsActive);
+    ViewData["Subtitle"] = $"{Model.Count} total · {live} live on website";
+    ViewData["BackUrl"] = Url.Action("Dashboard");
+}
+
+@section TopActions {
+    @if (canEdit)
+    {
+        <a asp-action="ProductUpload" class="a-btn a-btn-primary a-btn-sm a-desktop-only"><i class="fa fa-plus"></i> Add product</a>
+    }
+}
+
+@if (!canEdit)
+{
+    <partial name="_ReadOnlyNotice" />
+}
+
+@if (ViewBag.DbError is string dbError)
+{
+    <div class="a-alert err"><i class="fa fa-database"></i><span>@dbError</span></div>
+}
+
+<div class="a-alert info">
+    <i class="fa fa-circle-info"></i>
+    <span>Live products appear on the website's home page and in the <strong>Products</strong> menu under their category. Drafts stay hidden.</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="a-card a-empty">
+        <i class="fa fa-box-open"></i>
+        No products added yet.
+        @if (canEdit)
+        {
+            <div class="mt-3"><a asp-action="ProductUpload" class="a-btn a-btn-primary"><i class="fa fa-plus"></i> Add your first product</a></div>
+        }
+    </div>
+}
+else
+{
+    <div class="a-toolbar">
+        <div class="a-search">
+            <i class="fa fa-magnifying-glass"></i>
+            <input type="search" id="q" class="form-control" placeholder="Search name or category…" autocomplete="off" />
+        </div>
+    </div>
+
+    <div class="a-list a-list-grid" id="list">
+        @foreach (var p in Model)
+        {
+            <div class="a-card" data-search="@($"{p.Name} {p.Subtitle} {p.Category}".ToLowerInvariant())">
+                <a href="@(canEdit ? Url.Action("ProductUpload", new { id = p.Id }) : p.IsActive ? Url.Action("ProductDetail", "Home", new { id = p.Id }) : null)" target="@(canEdit ? null : "_blank")" class="a-product text-reset">
+                    <span class="thumb"><img src="@p.MainImage" alt="@p.Name" loading="lazy" /></span>
+                    <div class="main">
+                        <div class="name">@p.Name</div>
+                        <div class="sub">@(string.IsNullOrWhiteSpace(p.Subtitle) ? "—" : p.Subtitle)</div>
+                        <div class="meta">
+                            <span class="a-chip primary"><i class="fa fa-tag"></i>@p.Category</span>
+                            @if (p.StockStatus != StockStatuses.InStock)
+                            {
+                                <span class="a-chip @(p.StockStatus == StockStatuses.OutOfStock ? "danger" : "warn")"><i class="fa @StockStatuses.Icon(p.StockStatus)"></i>@StockStatuses.Label(p.StockStatus)</span>
+                            }
+                            @if (p.IsFeatured)
+                            {
+                                <span class="a-chip dark"><i class="fa fa-star"></i>Star</span>
+                            }
+                            @if (p.IsActive)
+                            {
+                                <span class="a-chip ok"><i class="fa fa-circle-check"></i>Live</span>
+                            }
+                            else
+                            {
+                                <span class="a-chip warn"><i class="fa fa-eye-slash"></i>Draft</span>
+                            }
+                        </div>
+                    </div>
+                </a>
+                <div class="a-row-actions">
+                    @if (p.IsActive)
+                    {
+                        <a asp-controller="Home" asp-action="ProductDetail" asp-route-id="@p.Id" target="_blank" rel="noopener" class="a-btn a-btn-sm a-btn-light" title="View on website"><i class="fa fa-arrow-up-right-from-square"></i></a>
+                    }
+                    @if (canEdit)
+                    {
+                    <a asp-action="ProductUpload" asp-route-id="@p.Id" class="a-btn a-btn-sm a-btn-soft"><i class="fa fa-pen"></i> Edit</a>
+                    <form asp-action="ToggleProduct" asp-route-id="@p.Id" method="post">
+                        <button type="submit" class="a-btn a-btn-sm a-btn-light">
+                            @if (p.IsActive)
+                            {
+                                <i class="fa fa-eye-slash"></i> <span>Hide</span>
+                            }
+                            else
+                            {
+                                <i class="fa fa-eye"></i> <span>Publish</span>
+                            }
+                        </button>
+                    </form>
+                    <form asp-action="DeleteProduct" asp-route-id="@p.Id" method="post" data-confirm="Delete &quot;@p.Name&quot;? This cannot be undone.">
+                        <button type="submit" class="a-btn a-btn-sm a-btn-danger-soft" aria-label="Delete"><i class="fa fa-trash"></i></button>
+                    </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="a-card a-empty mt-2" id="noResults" style="display:none"><i class="fa fa-magnifying-glass"></i>No products match your search.</div>
+}
+
+@if (canEdit)
+{
+    <a asp-action="ProductUpload" class="a-fab a-mobile-only" aria-label="Add product"><i class="fa fa-plus"></i></a>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+                f.addEventListener('submit', function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+            });
+            var q = document.getElementById('q');
+            if (!q) return;
+            var items = Array.prototype.slice.call(document.querySelectorAll('#list > .a-card'));
+            var none = document.getElementById('noResults');
+            q.addEventListener('input', function () {
+                var term = q.value.trim().toLowerCase(), shown = 0;
+                items.forEach(function (el) {
+                    var ok = !term || el.dataset.search.indexOf(term) !== -1;
+                    el.style.display = ok ? '' : 'none';
+                    if (ok) shown++;
+                });
+                none.style.display = shown ? 'none' : '';
+            });
+        })();
+    </script>
+}

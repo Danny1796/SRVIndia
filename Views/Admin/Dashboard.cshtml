@@ -1,0 +1,134 @@
+@using SRVIndia.Security
+@inject IPermissionService Permissions
+@{
+    ViewData["Title"] = "Dashboard";
+    var pages = (IReadOnlyList<AdminPage>)ViewBag.AllowedPages;
+    var recent = ViewBag.RecentEnquiries as List<Enquiries>;
+    var me = await Permissions.GetCurrentUserAsync();
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    var firstName = me?.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "there";
+    ViewData["Subtitle"] = DateTime.Now.ToString("dddd, dd MMM");
+}
+
+<div class="a-hero mb-3">
+    <h2>@greeting, @firstName 👋</h2>
+    <p>Here's what's happening with SRV India today.</p>
+</div>
+
+@if (ViewBag.EnquiryCount != null || ViewBag.BannerCount != null || ViewBag.ProductCount != null || ViewBag.OutOfStockCount != null || ViewBag.UserCount != null)
+{
+    <div class="a-stats">
+        @if (ViewBag.EnquiryCount != null)
+        {
+            <a asp-action="Index" class="a-card a-stat text-reset">
+                <span class="icon"><i class="fa fa-inbox"></i></span>
+                <div class="value">@ViewBag.EnquiryCount</div>
+                <div class="label">Total enquiries</div>
+            </a>
+            <a asp-action="Index" asp-route-filter="pending" class="a-card a-stat text-reset">
+                <span class="icon warn"><i class="fa fa-hourglass-half"></i></span>
+                <div class="value">@ViewBag.PendingReplyCount</div>
+                <div class="label">Awaiting reply</div>
+            </a>
+        }
+        @if (ViewBag.BannerCount != null)
+        {
+            <a asp-action="UploadBanners" class="a-card a-stat text-reset">
+                <span class="icon ok"><i class="fa fa-images"></i></span>
+                <div class="value">@ViewBag.BannerCount</div>
+                <div class="label">Banners</div>
+            </a>
+        }
+        @if (ViewBag.ProductCount != null)
+        {
+            <a asp-action="Products" class="a-card a-stat text-reset">
+                <span class="icon"><i class="fa fa-box"></i></span>
+                <div class="value">@ViewBag.ProductCount</div>
+                <div class="label">Website products</div>
+            </a>
+        }
+        @if (ViewBag.OutOfStockCount != null)
+        {
+            <a asp-action="Stock" class="a-card a-stat text-reset">
+                <span class="icon warn"><i class="fa fa-warehouse"></i></span>
+                <div class="value">@ViewBag.OutOfStockCount</div>
+                <div class="label">Out of stock</div>
+            </a>
+        }
+        @if (ViewBag.UserCount != null)
+        {
+            <a asp-controller="AdminUsers" asp-action="Index" class="a-card a-stat text-reset">
+                <span class="icon"><i class="fa fa-users"></i></span>
+                <div class="value">@ViewBag.UserCount</div>
+                <div class="label">Admin users</div>
+            </a>
+        }
+    </div>
+}
+
+@if (recent != null)
+{
+    <div class="d-flex align-items-center justify-content-between">
+        <div class="a-section-label">Latest enquiries</div>
+        @if (recent.Any())
+        {
+            <a asp-action="Index" class="small fw-semibold me-1 mt-2">See all</a>
+        }
+    </div>
+    @if (!recent.Any())
+    {
+        <div class="a-card a-empty"><i class="fa fa-inbox"></i>No enquiries yet.</div>
+    }
+    else
+    {
+        <div class="a-card a-divided">
+            @foreach (var e in recent)
+            {
+                var name = string.IsNullOrWhiteSpace(e.PersonName) ? "Unknown" : e.PersonName;
+                <a asp-action="Details" asp-route-id="@e.Id" class="a-item text-reset">
+                    <div class="a-item-top align-items-center">
+                        <span class="a-avatar">@char.ToUpperInvariant(name[0])</span>
+                        <div class="main">
+                            <div class="name">@name</div>
+                            <div class="sub">@(e.ProductName ?? e.BusinessType ?? e.City ?? "—")</div>
+                        </div>
+                        @if (e.IsReply)
+                        {
+                            <span class="a-chip ok">Replied</span>
+                        }
+                        else
+                        {
+                            <span class="a-chip warn">New</span>
+                        }
+                    </div>
+                </a>
+            }
+        </div>
+    }
+}
+
+<div class="a-section-label">Quick access</div>
+@if (!pages.Any())
+{
+    <div class="a-card a-empty">
+        <i class="fa fa-lock"></i>
+        No pages have been assigned to your account yet.<br />Please contact a SuperAdmin.
+    </div>
+}
+else
+{
+    <div class="a-tiles">
+        @foreach (var pg in pages)
+        {
+            <a asp-controller="@pg.Controller" asp-action="@pg.Action" class="a-card a-tile">
+                <span class="icon"><i class="fa @pg.Icon"></i></span>
+                <div class="min-w-0">
+                    <div class="t">@pg.Title @if (!await Permissions.CanEditAsync(pg.Key)) {<span class="a-chip ms-1" style="font-size:.68rem"><i class="fa fa-eye"></i>Read only</span>}</div>
+                    <div class="d">@pg.Description</div>
+                </div>
+                <i class="fa fa-chevron-right chev"></i>
+            </a>
+        }
+    </div>
+}

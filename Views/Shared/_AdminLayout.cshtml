@@ -1,0 +1,201 @@
+@using SRVIndia.Security
+@inject IPermissionService Permissions
+@{
+    var currentUser = await Permissions.GetCurrentUserAsync();
+    var allowedPages = await Permissions.GetAllowedPagesAsync();
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var backUrl = ViewData["BackUrl"] as string;
+    var subtitle = ViewData["Subtitle"] as string;
+    var isDashboard = currentController == "Admin" && currentAction == "Dashboard";
+    var initials = string.Concat((currentUser?.FullName ?? "A")
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    bool IsCurrent(AdminPage p) =>
+        currentController == p.Controller
+        && (p.Controller != "Admin" || currentAction == p.Action
+            || (p.Key == AdminPages.Enquiries && currentAction == "Details")
+            || (p.Key == AdminPages.Products && currentAction == "ProductUpload"));
+
+    // Bottom tab bar: Home + up to 3 pages + Menu
+    var tabPages = allowedPages.Take(3).ToList();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SRV Admin" />
+    <title>@ViewData["Title"] | SRV Admin</title>
+    <link rel="icon" type="image/png" href="~/images/Logo/SRV.PNG">
+    <link rel="apple-touch-icon" href="~/images/Logo/SRV.PNG">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin">
+
+    <!-- Sidebar (desktop) / slide-in drawer (phones) -->
+    <aside class="a-sidebar" id="aSidebar" aria-label="Admin navigation">
+        <div class="a-brand">
+            <a asp-controller="Admin" asp-action="Dashboard"><img src="~/images/About/logore.png" alt="SRV India" /></a>
+            <button type="button" class="a-icon-btn a-close" data-a-close style="background:transparent;border-color:rgba(255,255,255,.15);color:#fff" aria-label="Close menu">
+                <i class="fa fa-xmark"></i>
+            </button>
+        </div>
+        <nav>
+            <a class="a-nav-link @(isDashboard ? "active" : "")" asp-controller="Admin" asp-action="Dashboard">
+                <i class="fa fa-house"></i> Dashboard
+            </a>
+            @if (allowedPages.Any())
+            {
+                <div class="a-nav-label">Manage</div>
+                @foreach (var pg in allowedPages)
+                {
+                    <a class="a-nav-link @(IsCurrent(pg) ? "active" : "")" asp-controller="@pg.Controller" asp-action="@pg.Action">
+                        <i class="fa @pg.Icon"></i> @pg.Title
+                    </a>
+                }
+            }
+            <div class="a-nav-label">Account</div>
+            <a class="a-nav-link @(currentController == "Account" && currentAction == "ChangePassword" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">
+                <i class="fa fa-key"></i> Change Password
+            </a>
+            <a class="a-nav-link" asp-controller="Home" asp-action="Index" target="_blank" rel="noopener">
+                <i class="fa fa-arrow-up-right-from-square"></i> View Website
+            </a>
+        </nav>
+        @if (currentUser != null)
+        {
+            <div class="a-user">
+                <span class="a-avatar">@initials</span>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="name text-truncate">@currentUser.FullName</div>
+                    <div class="role">@currentUser.Role</div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="a-icon-btn" style="background:transparent;border-color:rgba(255,255,255,.15);color:#fca5a5" title="Logout" aria-label="Logout">
+                        <i class="fa fa-right-from-bracket"></i>
+                    </button>
+                </form>
+            </div>
+        }
+    </aside>
+    <div class="a-backdrop" id="aBackdrop" data-a-close></div>
+
+    <div class="a-shell">
+        <!-- Top app bar -->
+        <header class="a-topbar">
+            @if (!string.IsNullOrEmpty(backUrl))
+            {
+                <a href="@backUrl" class="a-icon-btn" aria-label="Back"><i class="fa fa-arrow-left"></i></a>
+            }
+            else
+            {
+                <img src="~/images/Logo/SRV.PNG" alt="SRV" class="a-logo-sm a-mobile-only" />
+            }
+            <div class="a-title">
+                <h1>@ViewData["Title"]</h1>
+                @if (!string.IsNullOrEmpty(subtitle))
+                {
+                    <small>@subtitle</small>
+                }
+            </div>
+            @await RenderSectionAsync("TopActions", required: false)
+            @if (currentUser != null)
+            {
+                <button type="button" class="a-avatar a-mobile-only" data-a-sheet aria-label="Account menu">@initials</button>
+                <span class="a-desktop-only text-muted small">Signed in as <strong class="text-dark">@currentUser.Username</strong></span>
+            }
+        </header>
+
+        <main class="a-main">
+            @if (TempData["Success"] is string ok)
+            {
+                <div class="a-alert ok" role="status"><i class="fa fa-circle-check"></i><span>@ok</span><button type="button" class="x" data-a-dismiss aria-label="Dismiss"><i class="fa fa-xmark"></i></button></div>
+            }
+            @if (TempData["Error"] is string err)
+            {
+                <div class="a-alert err" role="alert"><i class="fa fa-circle-exclamation"></i><span>@err</span><button type="button" class="x" data-a-dismiss aria-label="Dismiss"><i class="fa fa-xmark"></i></button></div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Bottom tab bar (phones) -->
+    <nav class="a-tabbar" aria-label="Quick navigation">
+        <a asp-controller="Admin" asp-action="Dashboard" class="@(isDashboard ? "active" : "")"><i class="fa fa-house"></i><span>Home</span></a>
+        @foreach (var pg in tabPages)
+        {
+            <a asp-controller="@pg.Controller" asp-action="@pg.Action" class="@(IsCurrent(pg) ? "active" : "")">
+                <i class="fa @pg.Icon"></i><span>@(pg.Key == AdminPages.Users ? "Users" : pg.Title)</span>
+            </a>
+        }
+        <button type="button" data-a-menu><i class="fa fa-bars"></i><span>Menu</span></button>
+    </nav>
+
+    <!-- Account bottom sheet (phones) -->
+    @if (currentUser != null)
+    {
+        <div class="a-sheet" id="aSheet" role="dialog" aria-label="Account">
+            <div class="grip"></div>
+            <div class="d-flex align-items-center gap-3 mb-2 px-1">
+                <span class="a-avatar">@initials</span>
+                <div>
+                    <div class="fw-bold">@currentUser.FullName</div>
+                    <div class="text-muted small">@@@currentUser.Username · @currentUser.Role</div>
+                </div>
+            </div>
+            <a class="a-sheet-link" asp-controller="Account" asp-action="ChangePassword"><i class="fa fa-key"></i> Change Password</a>
+            <a class="a-sheet-link" asp-controller="Home" asp-action="Index" target="_blank" rel="noopener"><i class="fa fa-globe"></i> View Website</a>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                <button type="submit" class="a-sheet-link danger"><i class="fa fa-right-from-bracket"></i> Logout</button>
+            </form>
+        </div>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            var sidebar = document.getElementById('aSidebar');
+            var backdrop = document.getElementById('aBackdrop');
+            var sheet = document.getElementById('aSheet');
+
+            function closeAll() {
+                sidebar.classList.remove('open');
+                if (sheet) sheet.classList.remove('open');
+                backdrop.classList.remove('show');
+                document.body.style.overflow = '';
+            }
+            function open(el) {
+                closeAll();
+                el.classList.add('open');
+                backdrop.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            }
+
+            document.querySelectorAll('[data-a-menu]').forEach(function (b) { b.addEventListener('click', function () { open(sidebar); }); });
+            document.querySelectorAll('[data-a-sheet]').forEach(function (b) { b.addEventListener('click', function () { if (sheet) open(sheet); }); });
+            document.querySelectorAll('[data-a-close]').forEach(function (b) { b.addEventListener('click', closeAll); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
+            document.querySelectorAll('[data-a-dismiss]').forEach(function (b) {
+                b.addEventListener('click', function () { b.closest('.a-alert').remove(); });
+            });
+            // Auto-hide success messages
+            setTimeout(function () {
+                document.querySelectorAll('.a-alert.ok').forEach(function (a) { a.style.transition = 'opacity .4s'; a.style.opacity = 0; setTimeout(function () { a.remove(); }, 400); });
+            }, 4000);
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

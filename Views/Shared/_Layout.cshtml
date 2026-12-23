@@ -1,456 +1,326 @@
-﻿<!DOCTYPE html>
+@inject SRVIndia.Services.ICatalogService Catalog
+@{
+    var currentAction = (ViewContext.RouteData.Values["action"] as string ?? string.Empty).ToLowerInvariant();
+    var pageTitle = ViewData["Title"] as string;
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) ? "SRV India | Premium Mobile Accessories" : pageTitle + " | SRV India";
+    var metaDescription = ViewData["Description"] as string
+        ?? "SRV India - Premium Mobile Accessories, Screen Protectors, Hydrogel Films, Camera Lens Protectors and Screen Protector Cutting Machines.";
+
+    // Product menu (desktop mega menu + mobile drawer); the list lives in Models/ProductStock.cs (BuiltInProducts).
+    var productGroups = BuiltInProducts.MenuGroups;
+
+    // Merge products added from Admin > Products into the matching menu category (marked "New").
+    var adminProducts = await Catalog.GetActiveProductsAsync();
+    var menuGroups = productGroups.Select(g => new
+    {
+        g.Title, g.Icon, g.Soon,
+        Items = g.Items.Select(i => (Name: i.Name, Action: i.Action, Id: (int?)null, IsNew: false))
+            .Concat(adminProducts.Where(p => p.Category == g.Title)
+                .Select(p => (Name: p.Name, Action: "ProductDetail", Id: (int?)p.Id, IsNew: true)))
+            .ToList()
+    }).ToList();
+    foreach (var extra in adminProducts.Where(p => productGroups.All(g => g.Title != p.Category)).GroupBy(p => p.Category))
+    {
+        menuGroups.Insert(menuGroups.Count - 1, new
+        {
+            Title = extra.Key, Icon = "fa-box-open", Soon = false,
+            Items = extra.Select(p => (Name: p.Name, Action: "ProductDetail", Id: (int?)p.Id, IsNew: true)).ToList()
+        });
+    }
+
+    var productActions = productGroups.SelectMany(g => g.Items).Select(i => i.Action.ToLowerInvariant()).Append("productdetail").ToHashSet();
+    var aboutActions = new[] { "aboutus", "whowe", "mission", "culture", "whysrv" };
+    var mediaActions = new[] { "videos", "news", "news_letter" };
+
+    string? Active(bool on) => on ? "is-active" : null;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>SRV | Premium Mobile Accessories</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@fullTitle</title>
+    <script>document.documentElement.classList.add('js');</script>
 
     <!-- SEO -->
-    
-    <meta name="description" content="SRV - Premium Mobile Accessories, Screen Protectors, Chargers, Cables and Mobile Solutions." />
-    <meta name="keywords" content="SRV , Screen Protector, Mobile Accessories, Tempered Glass, Charger, USB Cable,Srv Glass,SRV Cutting machine,SRV mobile glass,SRV UV Glass,SRV Privacy Glass,SRV 360 Privacy Glass,SRV Camera Lens,SRV mobile glass" />
+    <meta name="description" content="@metaDescription" />
+    <meta name="keywords" content="SRV, Screen Protector, Mobile Accessories, Tempered Glass, Charger, USB Cable, SRV Glass, SRV Cutting machine, SRV mobile glass, SRV UV Glass, SRV Privacy Glass, SRV 360 Privacy Glass, SRV Camera Lens" />
     <meta name="author" content="SRV India" />
     <meta name="robots" content="index, follow" />
-
-    <!-- Canonical -->
+    <meta name="theme-color" content="#121417" />
     <link rel="canonical" href="https://www.srvindia.co.in/" />
-
 
     <!-- Favicon -->
     <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="/images/Logo/SRV.PNG">
-    <link rel="icon" type="image/png" sizes="192x192" href="/images/Logo/SRV.PNG">
-    <link rel="apple-touch-icon" sizes="180x180" href="/images/Logo/SRV.PNG">
+    <link rel="icon" type="image/png" sizes="32x32" href="~/images/Logo/SRV.PNG">
+    <link rel="icon" type="image/png" sizes="192x192" href="~/images/Logo/SRV.PNG">
+    <link rel="apple-touch-icon" sizes="180x180" href="~/images/Logo/SRV.PNG">
 
     <!-- Open Graph -->
-    <meta property="og:title" content="SRV India" />
+    <meta property="og:title" content="@fullTitle" />
     <meta property="og:description" content="Premium Mobile Accessories & Screen Protector Solutions." />
     <meta property="og:image" content="https://www.srvindia.co.in/images/logo.png" />
-    <meta property="og:url" content="https://www.srvindia.co,in/" />
+    <meta property="og:url" content="https://www.srvindia.co.in/" />
     <meta property="og:type" content="website" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="SRV India" />
+    <meta name="twitter:title" content="@fullTitle" />
     <meta name="twitter:description" content="Premium Mobile Accessories & Screen Protector Solutions." />
     <meta name="twitter:image" content="https://www.srvindia.co.in/images/logo.png" />
-    <link rel="shortcut icon" href="~/images/Logo/SRV.PNG" type="image/x-icon">
-    <link rel="stylesheet" href="~/css/ccbff.css" />
-    <link rel="stylesheet" href="~/css/responsivecbff.css" />
-    <link rel="stylesheet" href="~/css/animate.css" />
-    <link rel="stylesheet" href="~/css/custom-frontend.min94e6.css" />
 
-    <script src="~/js/jquery.min.js"></script>
-    <script src="~/js/wow.min.js" defer></script>
-    <script src="~/js/maincbff.js?version=0529"></script>
-    <script src="~/js/swiper-bundle.min.js"></script>
-
-    <link rel="stylesheet" href="~/css/swiper-bundle.min.css" />
-    <link rel="stylesheet" href="~/css/post.css" />
-    <link rel="stylesheet" href="~/css/post-209.css" />
-    <link rel="stylesheet" href="~/css/site.css" />
-    <link rel="stylesheet" href="~/css/combined.css" />
-
-    <!-- Font Awesome CDN -->
+    <!-- Fonts & icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- Theme -->
+    <link rel="stylesheet" href="~/css/srv-theme.css" asp-append-version="true" />
+
+    @await RenderSectionAsync("Head", required: false)
 </head>
-<body class="home wp-singular page-template page-template-elementor_header_footer page page-id-21412 wp-embed-responsive metaslider-plugin woo-variation-swatches wvs-behavior-blur wvs-theme-SRV wvs-mobile wvs-show-label wvs-tooltip sinatra-topbar__separators-regular sinatra-layout__fw-contained sinatra-header-layout-2 sinatra-menu-animation-none sinatra-header__separators-none si-page-title-align-left sinatra-no-sidebar entry-media-hover-style-1 sinatra-copyright-layout-1 si-input-supported validate-comment-form si-menu-accessibility elementor-default elementor-template-full-width elementor-kit-209 elementor-page elementor-page-21412 e--ua-blink e--ua-chrome e--ua-webkit">
-    <header>
-        <div class="head-wrapper">
-            <div class="switch-toggle">
-                <span></span>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- ===================== TOP BAR ===================== -->
+    <div class="srv-topbar">
+        <div class="srv-container">
+            <span><i class="fa-solid fa-bolt"></i>Power of Dream &middot; Premium mobile protection, made for India</span>
+            <div class="srv-topbar-links">
+                <a href="tel:+919920216620"><i class="fa-solid fa-phone"></i>+91 99202 16620</a>
+                <a href="mailto:contact@srvindia.co.in"><i class="fa-solid fa-envelope"></i>contact@srvindia.co.in</a>
             </div>
-            <div class="logo">
-                <a asp-area="" asp-controller="Home" asp-action="Index"><img src="~/images/About/logore.png" alt="SRV Mobile Phone Accessories Wholesale"></a>
-            </div>
-            <nav class="pc-nav" role="navigation">
-
-                <ul style="margin-top: 0">
-                    <li class="nav-item-link sub-menu">
-                        <a title="About SRV India Company" asp-area="" asp-controller="Home" asp-action="AboutUs">ABOUT SRV</a>
-                    </li>
-                    <li class="nav-item-link sub-nav">
-                        <a href="#" role="button">PRODUCTS</a>
-                        <div class="sub-nav-wrapper">
-                            <div class="wrapper">
-                                <div class="sub-nav-box" style="text-align:left;">
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt><a asp-controller="Home" asp-action="ScreenProtector">SCREEN PROTECTOR</a></dt>
-                                            <dd><a asp-controller="Home" asp-action="UltraGuard" title="Explore all ultra guard">Ultra Guard</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="IProtect" title="Explore all I-Protect Glass">I-Protect Glass (HD)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="PrivacyGuard" title="Explore all privacy glass">Privacy Guard</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="UV" title="Explore all Uv Glass">UV Screen Glass</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="MagicGuard" title="Explore all magic guard">Magic Guard (HD)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="AirGuard" title="Air Guard">Air Guard(HD)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Product" title="Explore all border less glass">Border Less Glass</a></dd>
-                                        </dl>
-                                    </div>
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt><a asp-controller="Home" asp-action="ScreenProtector">UP COMING SCREEN PROTECTOR</a></dt>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all magic guard">Magic Guard (Privacy)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all Matt Guard guard">Matte Guard</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all Matt Guard guard">Matte Privacy</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all Uv Glass">UV Screen Glass Privacy</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all privacy glass">360  Privacy</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all privacy glass">300 CC BorderLess</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all privacy glass">300 CC BorderLess Privacy</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Coming_soon1" title="Air Guard">Air Guard  (Privacy)</a></dd>
-
-                                        </dl>
-                                    </div>
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt> HYDROGEL FILM</dt>
-
-                                            <dd><a asp-controller="Home" asp-action="HHdClear" title="Explore and wholesale Film">Hydrogel Film (HD Clear)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="HDPrivacy" title="Explore and wholesale Film">Hydrogel Film (Privacy)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="HMatt" title="Explore and wholesale Film">Hydrogel Film (HD Matte)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="MattPrivacy" title="Explore and wholesale Bluetooth Film">Hydrogel Film (Matte Privacy)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="HD_Clear" title="Explore and wholesale Film">Hydrogel Film (Auto Repair)</a></dd>
-
-                                        </dl>
-                                    </div>
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt>NANO FILM </dt>
-
-                                            <dd><a asp-controller="Home" asp-action="NanoMatt" title="Explore and wholesale Guard">Nano Guard Film (HD Clear)</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="NanoMatt" title="Explore and wholesale Guard">Nano Guard Film (HD Matte)</a></dd>
-
-
-                                        </dl>
-                                    </div>
-
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt><a asp-controller="Home" asp-action="ScreenProtectorCuttingMachines" title="Explore all Screen Protector Cutting Machine">SCREEN PROTECTOR CUTTING MACHINE </a></dt>
-                                            <dd><a asp-controller="Home" asp-action="Kinetic" class="new" title="Details about Extended Screen Protector Cutting Machine">SRV Smart Kinetic</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Kinetic" class="new" title="Details about Extended Screen Protector Cutting Machine">SRV Kinetic </a></dd>
-
-
-                                        </dl>
-                                    </div>
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt><a asp-controller="Home" asp-action="BackSkin" title="Explore all Screen Protector Cutting Machine">BACK SKIN</a></dt>
-
-                                            <dd><a asp-controller="Home" asp-action="OriginalLether" title="Details about  SRV-CUT 180T screen protector machine">SRV Original Leather</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="Graphix" class="new" title="3-in-1 Screen Protector Cutting and Pasting Machine">SRV Graphix Leather</a></dd>
-
-                                        </dl>
-                                    </div>
-
-
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt><a href="#" title="Explore all lens">CAMERA LENS</a></dt>
-                                            <dd><a asp-controller="Home" asp-action="IpcaMeraLense" title="Explore all lens">Camera Lens IPH</a></dd>
-                                            <dd><a asp-controller="Home" asp-action="CameraLens" title="Wholesale lens">Camera Lens Sam </a></dd>
-
-                                        </dl>
-                                    </div>
-                             
-                                    <div class="sub-box">
-                                        <dl class="sub-nav-text">
-                                            <dt>ANTI SLIP PAD</dt>
-                                            <dd><a asp-controller="Home" asp-action="AntiSlipPad" title="Explore and wholesale wall Pad">Professional Anti-Slip Pad</a></dd>
-
-                                        </dl>
-                                    </div>
-
-                                </div>	<!--/sub-nav-box-->
-                            </div><!--wrapper-->
-                        </div>
-                    </li>
-
-
-                    <li class="nav-item-link  sub-menu">
-                        <a href="#" title="Join our sales network">MEDIA</a>
-                        <script defer src=""></script>
-                        <ul class="sub-menu-wrapper" style="margin-top: 0;">
-                            <li class="nav-item-link"><a asp-area="" asp-controller="Home" asp-action="Videos">Videos</a></li>
-                            <li class="nav-item-link"><a asp-area="" asp-controller="Home" asp-action="News">News</a></li>
-                        </ul>
-                    </li>
-
-                    <li class="nav-item-link  sub-menu">
-                        <a asp-controller="Home" asp-action="Coming_soon" title="Join our sales network">MOBILE ACCESSORIES</a>
-                        <!--<script defer src=""></script><ul class="sub-menu-wrapper">
-                            <li><a href="Why-joining-us/index.html" title="Why Joining Us" >Why Joining Us</a></li>
-                            <li><a href="Become-agent/index.html#support"  title="Business Type">How We Support</a></li>
-                            <li><a href="Become-agent/index.html#type"  title="Business Type">Business Type</a></li>
-                        </ul>-->
-                    </li>
-                    <li class="nav-item-link"><a asp-area="" asp-controller="Home" asp-action="ContactUs">CONTACT</a></li>
-                </ul>
-            </nav>
         </div>
-    </header>
+    </div>
 
-    <!-- Mobile responsive start here-->
-    <div class="mobile-container">
-        <div class="mobile-nav-wrapper">
-            <nav class="mobile-nav" role="navigation">
+    <!-- ===================== HEADER ===================== -->
+    <header class="srv-header" id="srvHeader">
+        <div class="srv-container srv-nav-bar">
+            <a class="srv-logo" asp-controller="Home" asp-action="Index" aria-label="SRV India home">
+                <img src="~/images/About/logore.png" alt="SRV - Power Of Dream" width="170" height="46">
+            </a>
+
+            <nav class="srv-nav" aria-label="Main">
                 <ul>
-                    <li class="sub-item-link">
-                        <div class="lib-sub">
-                            <a class="link expand" title="About SRV India Company" asp-area="" asp-controller="Home" asp-action="AboutUs">ABOUT SRV</a><i class="#"></i>
-                        </div>
-                    </li>
-                    <li class="sub-item-link">
-                        <div class="lib-sub">
-                            <a href="#" class="link expand" title="Browse our product categories">PRODUCTS</a><i class="arrow expand"></i>
-                        </div>
-                        <ul class="son-box">
-                            <li>
-                                <span class="triplparent">SCREEN PROTECTOR</span>
-                                <ul class="triple">
-                                    
-                                    <li><a asp-controller="Home" asp-action="UltraGuard" title="Explore all ultra guard">Ultra Guard</a></li>
-                                    <li><a asp-controller="Home" asp-action="IProtect" title="Explore all I-Protect Glass">I-Protect Glass (HD)</a></li>
-                                    <li><a asp-controller="Home" asp-action="PrivacyGuard" title="Explore all privacy glass">Privacy Guard</a></li>
-                                    <li><a asp-controller="Home" asp-action="UV" title="Explore all Uv Glass">UV Screen Glass</a></li>
-                                    <li><a asp-controller="Home" asp-action="MagicGuard" title="Explore all magic guard">Magic Guard (HD)</a></li>
-                                    <li><a asp-controller="Home" asp-action="AirGuard" title="Air Guard">Air Guard(HD)</a></li>
-                                    <li><a asp-controller="Home" asp-action="Product" title="Explore all border less glass">Border Less Glass</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon" title="uv screen guard ">UV Screen Glass (Privacy)</a></li>
-                              
-                                </ul>
-                            </li>
-                            <li>
-                                <span class="triplparent">UP COMING SCREEN PROTECTOR</span>
-                                <ul class="triple">
-                                   
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all magic guard">Magic Guard (Privacy)</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all Matt Guard guard">Matte Guard</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all Matt Guard guard">Matte Privacy</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all Uv Glass">UV Screen Glass Privacy</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all privacy glass">360  Privacy</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all privacy glass">300 CC BorderLess</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Explore all privacy glass">300 CC BorderLess Privacy</a></li>
-                                    <li><a asp-controller="Home" asp-action="Coming_soon1" title="Air Guard">Air Guard  (Privacy)</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <span class="triplparent">HYDROGEL FILM</span>
-                                <ul class="triple">
-
-                                    <li><a asp-controller="Home" asp-action="HHdClear" title="Explore and wholesale Film">Hydrogel Film (HD Clear)</a></li>
-                                    <li><a asp-controller="Home" asp-action="HDPrivacy" title="Explore and wholesale Film">Hydrogel Film (Privacy)</a></li>
-                                    <li><a asp-controller="Home" asp-action="HMatt" title="Explore and wholesale Film">Hydrogel Film (HD Matte)</a></li>
-                                    <li><a asp-controller="Home" asp-action="MattPrivacy" title="Explore and wholesale Bluetooth Film">Hydrogel Film (Matte Privacy)</a></li>
-                                    <li><a asp-controller="Home" asp-action="HD_Clear" title="Explore and wholesale Film">Hydrogel Film (Auto Repair)</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <span class="triplparent">SCREEN PROTECTOR CUTTING MACHINES</span>
-                                <ul class="triple">
-                                    <li><a asp-controller="Home" asp-action="Kinetic" class="new" title="Details about Extended Screen Protector Cutting Machine">SRV Kinetic </a></li>
-                                    <li><a asp-controller="Home" asp-action="Kinetic" class="new" title="Details about Extended Screen Protector Cutting Machine">SRV Kinetic Smart</a></li>
-
-                                </ul>
-                            </li>
-                            <li>
-                                <span class="triplparent">BACK SKIN </span>
-                                <ul class="triple">
-
-                                    <li><a asp-controller="Home" asp-action="OriginalLether" title="SRV-CUT 180T details">SRV Original Leather</a></li>
-                                    <li><a asp-controller="Home" asp-action="Graphix" class="new" title="3-in-1 Screen Protector Cutting and Pasting Machine">SRV Graphix Leather</a></li>
-
-                                </ul>
-                            </li>
-                            <li>
-                                <span class="triplparent"> CAMERA LENS</span>
-                                <ul class="triple">
-                                    <li><a asp-controller="Home" asp-action="IpcaMeraLense" title="IpcaMeraLense">Camera Lens IPH</a></li>
-                                    <li><a asp-controller="Home" asp-action="CameraLens" title="Camera lens">Camera Lens Sam</a></li>
-
-                                </ul>
-                            </li>
-                           
-                            <li>
-                                <span class="triplparent">NANO FILM</span>
-                                <ul class="triple">
-                                    <li><a asp-controller="Home" asp-action="NanoMatt" title="film">Nano Guard Film (HD Clear)</a></li>
-                                    <li><a asp-controller="Home" asp-action="NanoMatt" title="film">Nano Guard Film (HD Matte)</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <span class="triplparent">ANTI -SLIP PAD</span>
-                                <ul class="triple">
-                                    <li><a asp-controller="Home" asp-action="Antislippad" title="anti-slip pad">Professional Anti-Slip Pad</a></li>
-
-                                </ul>
-                            </li>
-
+                    <li class="has-dropdown">
+                        <button type="button" class="srv-nav-link @Active(aboutActions.Contains(currentAction))" data-menu-toggle aria-expanded="false">
+                            About SRV <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <ul class="srv-dropdown">
+                            <li><a asp-controller="Home" asp-action="AboutUs"><i class="fa-solid fa-building"></i>Company Profile</a></li>
+                            <li><a asp-controller="Home" asp-action="Whowe"><i class="fa-solid fa-users"></i>Who We Are</a></li>
+                            <li><a asp-controller="Home" asp-action="Mission"><i class="fa-solid fa-bullseye"></i>Our Mission</a></li>
+                            <li><a asp-controller="Home" asp-action="Culture"><i class="fa-solid fa-heart"></i>SRV Culture</a></li>
+                            <li><a asp-controller="Home" asp-action="Whysrv"><i class="fa-solid fa-award"></i>Why Choose SRV</a></li>
                         </ul>
                     </li>
-
-                    <li class="sub-item-link">
-                        <div class="lib-sub">
-                            <a href="#" class="link expand" title="Partner with SRV India and become an agent">MEDIA</a><i class="arrow expand"></i>
-                        </div>
-                        <ul class="son-box" style="margin-top: 0;">
-                            <li class="sub-item-link"><div class="lib-sub"><a asp-area="" asp-controller="Home" asp-action="Videos">Videos</a></div></li>
-                            <li class="sub-item-link"><div class="lib-sub"><a asp-area="" asp-controller="Home" asp-action="News">News</a></div></li>
-                        </ul>
-                    </li>
-                    <!--<li class="sub-item-link"><div class="lib-sub"><a href="Videos/index.html"  title="Videos" class="link">Videos</a></div></li>
-                    <li class="sub-item-link"><div class="lib-sub"><a href="News/index.html"  title="Latest Srv product announcements" class="link">News</a></div></li>		-->
-
-                    <li class="sub-item-link">
-                        <div class="lib-sub">
-                            <a asp-controller="Home" asp-action="Coming_soon" class="link expand" title="Partner with SRV India and become an agent">MOBILE ACCESSORIES</a><i class="#"></i>
-                        </div>
-                        <!--<ul class="son-box">
-                            <li><a href="../Why-joining-us/index.html" class="son-sub" title="Why Joining Us" >Why Joining Us</a></li>
-                            <li><a href="../Become-agent/index.html#support" class="son-sub" title="Business Type">How We Support</a></li>
-                            <li><a href="../Become-agent/index.html#type" class="son-sub" title="Business Type">Business Type</a></li>
-                        </ul>-->
-                    </li>
-                    <li class="sub-item-link"><div class="lib-sub"><a asp-area="" asp-controller="Home" asp-action="ContactUs" title="Contact SRV India team" class="link">CONTACT</a></div></li>
-                </ul>
-            </nav>
-        </div>
-        <div class="mask"></div>
-    </div>
-    <div>
-        @RenderBody()
-    </div>
-    <footer class="footer_wrap">
-        <div class="clearfix"></div>
-        <div class="col-md-12">
-            <div class="footerWrap">
-                <div class="col-md-8">
-                    <div class="footSeparate">
-                    </div><div class="row">
-                        <div class="col-md-3 col-xs-6">
-                            <div class="footerNavWrap wow fadeIn" style="visibility: visible; animation-delay: 0.1s; animation-name: fadeIn;">
-                                <a class="footer_nav-item size20 underline" href="#">
-                                    <span>Our Products</span>
-                                </a><!----><!---->
-                            <a asp-controller="Home" asp-action="UV" class="footer_nav-item font_15 ng-star-inserted" >
-                                    <span>Screen Protectors</span>
-                                </a><!---->
-                            <a asp-controller="Home" asp-action="IpcaMeraLense" class="footer_nav-item font_15 ng-star-inserted" >
-                                    <span>Camera Lens</span>
-                                </a><!---->
-                                <a asp-controller="Home" asp-action="Kinetic" class="footer_nav-item font_15 ng-star-inserted" >
-                                    <span>Cutting Machines</span>
-                                </a><!---->
-                            <a asp-controller="Home" asp-action="Hydrogelfilm" class="footer_nav-item font_15 ng-star-inserted">
-                                    <span>Hydrogel Film</span>
-                                </a><!---->
-                            <a asp-controller="Home" asp-action="NanoMatt" class="footer_nav-item font_15 ng-star-inserted" >
-                                    <span>Nano Film</span>
-                                </a><!---->
-                            <a asp-controller="Home" asp-action="Antislippad" class="footer_nav-item font_15 ng-star-inserted">
-                                    <span>Anti Slip Pad</span>
-                                </a><!---->
-                            <a asp-controller="Home" asp-action="OriginalLether" class="footer_nav-item font_15 ng-star-inserted">
-                                    <span>Back Skin</span>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-xs-6">
-                            <div class="footerNavWrap wow fadeIn" data-wow-delay="0.2s" style="visibility: visible; animation-delay: 0.2s; animation-name: fadeIn;">
-                                <a class="footer_nav-item size20 underline" href="javascript:void(0);"><span>About SRV </span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Whowe"><span>Who We Are</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Mission"><span>Our Mission</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Culture"><span>SRV Culture</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Whysrv"><span>Why Choose SRV</span></a>
-                            </div>
-                        </div>
-                        <div class="clear_fix_640"></div>
-                        <div class="col-md-3 col-xs-6">
-                            <div class="footerNavWrap wow fadeIn" data-wow-delay="0.1s" style="visibility: visible; animation-delay: 0.1s; animation-name: fadeIn;">
-                                <a class="footer_nav-item size20 underline" href="javascript:void(0);"><span>Policies</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Privacy"><span>Privacy</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Warranty"><span>Warranty</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="EWaste"><span>E-Waste</span></a>
-                            <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="CookiePolicy"><span>Cookies Declaration</span></a>
-                            <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Term_Condition"><span>Terms Of Use</span></a>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-xs-6">
-                            <div class="footerNavWrap wow fadeIn" data-wow-delay="0.1s" style="visibility: visible; animation-delay: 0.1s; animation-name: fadeIn;">
-                                <a class="footer_nav-item size20 underline" href="javascript:void(0);"><span>Quick Links</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Index"><span>Home</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Index"><span>Products</span></a>
-                            <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="Kinetic"><span>Machines</span></a>
-                                <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="ContactUs"><span>Contact Us</span></a>
-                            <a class="footer_nav-item font_15" asp-area="" asp-controller="Home" asp-action="DistributorForm"><span>Distributor Form</span></a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="row">
-                        <div class="relative">
-                            <div class="footerVCenter wow fadeIn" data-wow-delay="0.1s" style="visibility: visible; animation-delay: 0.1s; animation-name: fadeIn;">
-                                <a class="logoFooter" routerlink="/" href="/">
-                                <img style="display: inline-block;" alt="SRV logo" src="~/images/About/logore.png" width="225">
-                                </a>
-                                <div class="clearfix"></div>
-                                <div class="clearfix"></div>
-
-                                <div class="footer-slogan" style="padding-top:25px; color: rgba(255, 255, 255, .7);">
-                                    <p>Office No: 083, 1st Floor, The Platinum Mall, Pathe Bapurao Marg,</p>
-                                    <p>Grand Road (East), Mumbai-400004.</p>
-                                    <p>Contact@srvindia.co.in</p>
-                                    <p>+919920216620</p>
+                    <li class="has-mega">
+                        <button type="button" class="srv-nav-link @Active(productActions.Contains(currentAction))" data-menu-toggle aria-expanded="false">
+                            Products <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <div class="srv-mega">
+                            <div class="srv-container srv-mega-inner">
+                                <div class="srv-mega-cols">
+                                    @foreach (var group in menuGroups)
+                                    {
+                                        <div class="srv-mega-col">
+                                            <h6><i class="fa-solid @group.Icon"></i>@group.Title</h6>
+                                            <ul>
+                                                @foreach (var item in group.Items)
+                                                {
+                                                    <li>
+                                                        <a asp-controller="Home" asp-action="@item.Action" asp-route-id="@item.Id">
+                                                            @item.Name
+                                                            @if (group.Soon)
+                                                            {
+                                                                <span class="pill pill-soon">Soon</span>
+                                                            }
+                                                            else if (item.IsNew)
+                                                            {
+                                                                <span class="pill pill-new">New</span>
+                                                            }
+                                                        </a>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-                <div class="clearfix"></div>
-            </div>
-        </div>
-        <div class="col-md-12">
-            <div class="footer_row">
-                <p style="text-align:center;">Let's connect socially!</p>
-                <div class="social" style="text-align:center;">
-                    <a class="social_item" href="tel:+919920216620">
-                        <i class="fas fa-phone"></i>
-                    </a>
-                    <a class="social_item" href="mailto:contact@srvindia.co.in">
-                        <i class="fas fa-envelope"></i>
-                    </a>
+                    </li>
+                    <li class="has-dropdown">
+                        <button type="button" class="srv-nav-link @Active(mediaActions.Contains(currentAction))" data-menu-toggle aria-expanded="false">
+                            Media <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <ul class="srv-dropdown">
+                            <li><a asp-controller="Home" asp-action="Videos"><i class="fa-solid fa-circle-play"></i>Videos</a></li>
+                            <li><a asp-controller="Home" asp-action="News"><i class="fa-solid fa-newspaper"></i>News</a></li>
+                        </ul>
+                    </li>
+                    <li><a class="srv-nav-link @Active(currentAction == "coming_soon")" asp-controller="Home" asp-action="Coming_soon">Mobile Accessories</a></li>
+                    <li><a class="srv-nav-link @Active(currentAction == "contactus")" asp-controller="Home" asp-action="ContactUs">Contact</a></li>
+                </ul>
+            </nav>
 
-                    <a class="social_item sperate" href="https://wa.me/919920216620" target="_blank"><i class="fab fa-whatsapp"></i></a>
-                <a class="social_item -fb" href="https://www.facebook.com/mysrvindia" target="_blank"><i class="fab fa-facebook-f"></i></a>
-                <a class="social_item -in" href="https://www.instagram.com/srvindia_" target="_blank"><i class="fab fa-instagram"></i></a>
-                    <a class="social_item -ig" href=" https://x.com/srvindia_" target="_blank" title="Follow on Twitter">
-                        <span class="twitter">
-                            <i class="fab fa-x-twitter"></i>
-                        </span>
-                    </a>
-                    <a class="social_item -in" href="https://www.youtube.com/@@SRVINDIA-A" target="_blank"><i class="fab fa-youtube"></i></a>
-                </div>
-            <p class="copyright wpw fadeIn size12" data-wow-delay="0.3s"> &copy;SRV India,2026 | All Rights Reserved.</p>
+            <div class="srv-header-actions">
+                <a class="btn btn-primary btn-sm" asp-controller="Home" asp-action="DistributorForm">
+                    <i class="fa-solid fa-handshake"></i> Become a Dealer
+                </a>
+                <button type="button" class="srv-burger" id="srvBurger" aria-label="Open menu" aria-controls="srvDrawer" aria-expanded="false"><span></span></button>
             </div>
         </div>
-        <div class="clearfix"></div>
+    </header>
+
+    <!-- ===================== MOBILE DRAWER ===================== -->
+    <aside class="srv-drawer" id="srvDrawer" aria-hidden="true" aria-label="Mobile menu">
+        <div class="srv-drawer-head">
+            <img src="~/images/About/logore.png" alt="SRV India">
+            <button type="button" class="srv-drawer-close" data-drawer-close aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="srv-drawer-body">
+            <a class="srv-m-link" asp-controller="Home" asp-action="Index">Home</a>
+            <details class="srv-acc">
+                <summary>About SRV <i class="fa-solid fa-chevron-down"></i></summary>
+                <div class="srv-acc-body">
+                    <ul>
+                        <li><a asp-controller="Home" asp-action="AboutUs">Company Profile</a></li>
+                        <li><a asp-controller="Home" asp-action="Whowe">Who We Are</a></li>
+                        <li><a asp-controller="Home" asp-action="Mission">Our Mission</a></li>
+                        <li><a asp-controller="Home" asp-action="Culture">SRV Culture</a></li>
+                        <li><a asp-controller="Home" asp-action="Whysrv">Why Choose SRV</a></li>
+                    </ul>
+                </div>
+            </details>
+            <details class="srv-acc" open="@(productActions.Contains(currentAction) ? "open" : null)">
+                <summary>Products <i class="fa-solid fa-chevron-down"></i></summary>
+                <div class="srv-acc-body">
+                    @foreach (var group in menuGroups)
+                    {
+                        <details class="srv-acc">
+                            <summary>@group.Title <i class="fa-solid fa-chevron-down"></i></summary>
+                            <ul>
+                                @foreach (var item in group.Items)
+                                {
+                                    <li>
+                                        <a asp-controller="Home" asp-action="@item.Action" asp-route-id="@item.Id">
+                                            @item.Name
+                                            @if (group.Soon)
+                                            {
+                                                <span class="pill pill-soon">Soon</span>
+                                            }
+                                            else if (item.IsNew)
+                                            {
+                                                <span class="pill pill-new">New</span>
+                                            }
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </details>
+                    }
+                </div>
+            </details>
+            <details class="srv-acc">
+                <summary>Media <i class="fa-solid fa-chevron-down"></i></summary>
+                <div class="srv-acc-body">
+                    <ul>
+                        <li><a asp-controller="Home" asp-action="Videos">Videos</a></li>
+                        <li><a asp-controller="Home" asp-action="News">News</a></li>
+                    </ul>
+                </div>
+            </details>
+            <a class="srv-m-link" asp-controller="Home" asp-action="Coming_soon">Mobile Accessories</a>
+            <a class="srv-m-link" asp-controller="Home" asp-action="ContactUs">Contact</a>
+        </div>
+        <div class="srv-drawer-foot">
+            <a class="btn btn-primary btn-block" asp-controller="Home" asp-action="DistributorForm"><i class="fa-solid fa-handshake"></i> Become a Dealer</a>
+            <a class="btn btn-outline btn-block" href="tel:+919920216620"><i class="fa-solid fa-phone"></i> +91 99202 16620</a>
+        </div>
+    </aside>
+    <div class="srv-drawer-overlay" id="srvDrawerOverlay"></div>
+
+    <!-- ===================== PAGE ===================== -->
+    <main id="main" class="srv-main">
+        @RenderBody()
+    </main>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="srv-footer">
+        <div class="srv-container srv-footer-main">
+            <div class="srv-footer-brand">
+                <a class="logo-chip" asp-controller="Home" asp-action="Index" aria-label="SRV India home">
+                    <img src="~/images/About/logore.png" alt="SRV - Power Of Dream" loading="lazy">
+                </a>
+                <p>Premium screen protectors, hydrogel films, camera lens guards and precision cutting machines, built for India's mobile retailers and distributors.</p>
+                <ul class="srv-footer-contact">
+                    <li><i class="fa-solid fa-location-dot"></i><span>Office No: 083, 1st Floor, The Platinum Mall, Pathe Bapurao Marg, Grant Road (East), Mumbai-400004</span></li>
+                    <li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@srvindia.co.in">contact@srvindia.co.in</a></li>
+                    <li><i class="fa-solid fa-phone"></i><a href="tel:+919920216620">+91 99202 16620</a></li>
+                </ul>
+            </div>
+            <div>
+                <h5>Our Products</h5>
+                <ul class="srv-footer-links">
+                    <li><a asp-controller="Home" asp-action="UltraGuard">Screen Protectors</a></li>
+                    <li><a asp-controller="Home" asp-action="IpcaMeraLense">Camera Lens</a></li>
+                    <li><a asp-controller="Home" asp-action="Kinetic">Cutting Machines</a></li>
+                    <li><a asp-controller="Home" asp-action="HHDClear">Hydrogel Film</a></li>
+                    <li><a asp-controller="Home" asp-action="NanoMatt">Nano Film</a></li>
+                    <li><a asp-controller="Home" asp-action="Antislippad">Anti-Slip Pad</a></li>
+                    <li><a asp-controller="Home" asp-action="OriginalLether">Back Skin</a></li>
+                </ul>
+            </div>
+            <div>
+                <h5>About SRV</h5>
+                <ul class="srv-footer-links">
+                    <li><a asp-controller="Home" asp-action="AboutUs">Company Profile</a></li>
+                    <li><a asp-controller="Home" asp-action="Whowe">Who We Are</a></li>
+                    <li><a asp-controller="Home" asp-action="Mission">Our Mission</a></li>
+                    <li><a asp-controller="Home" asp-action="Culture">SRV Culture</a></li>
+                    <li><a asp-controller="Home" asp-action="Whysrv">Why Choose SRV</a></li>
+                </ul>
+            </div>
+            <div>
+                <h5>Policies</h5>
+                <ul class="srv-footer-links">
+                    <li><a asp-controller="Home" asp-action="Privacy">Privacy</a></li>
+                    <li><a asp-controller="Home" asp-action="Warranty">Warranty</a></li>
+                    <li><a asp-controller="Home" asp-action="EWaste">E-Waste</a></li>
+                    <li><a asp-controller="Home" asp-action="CookiePolicy">Cookies Declaration</a></li>
+                    <li><a asp-controller="Home" asp-action="Term_Condition">Terms of Use</a></li>
+                </ul>
+            </div>
+            <div>
+                <h5>Quick Links</h5>
+                <ul class="srv-footer-links">
+                    <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li><a asp-controller="Home" asp-action="News">News</a></li>
+                    <li><a asp-controller="Home" asp-action="Videos">Videos</a></li>
+                    <li><a asp-controller="Home" asp-action="ContactUs">Contact Us</a></li>
+                    <li><a asp-controller="Home" asp-action="DistributorForm">Distributor Form</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="srv-footer-bottom">
+            <div class="srv-container">
+                <span>&copy; @DateTime.Now.Year SRV India. All rights reserved.</span>
+                <div class="srv-social" aria-label="Social links">
+                    <a href="https://wa.me/919920216620" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                    <a href="https://www.facebook.com/mysrvindia" target="_blank" rel="noopener" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://www.instagram.com/srvindia_" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://x.com/srvindia_" target="_blank" rel="noopener" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter"></i></a>
+                    <a href="https://www.youtube.com/@@SRVINDIA-A" target="_blank" rel="noopener" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                </div>
+            </div>
+        </div>
     </footer>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    <script>
-        var swiper = new Swiper(".mySwiper", {
-        autoplay: true,
-        pagination: {
-        el: ".swiper-pagination",
-        clickable: true
-        },
-        });
+    <a class="srv-float-wa" href="https://wa.me/919920216620" target="_blank" rel="noopener" aria-label="Chat with SRV India on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
 
-    </script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/srv-theme.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,17 @@
+@model string?
+@inject SRVIndia.Services.ICatalogService Catalog
+@*
+    Stock badge on product pages, set from Admin > Stock & availability.
+    Pass the status for admin-created products: <partial name="_StockStatus" model="Model.StockStatus" />
+    Without a model it looks up the built-in page by its action name: <partial name="_StockStatus" />
+*@
+@{
+    var status = Model;
+    if (status == null)
+    {
+        var action = ViewContext.RouteData.Values["action"] as string ?? string.Empty;
+        status = await Catalog.GetBuiltInStockAsync(action);
+    }
+    status = StockStatuses.Normalize(status);
+}
+<span class="brand-name stock-@StockStatuses.Css(status)" data-stock="@status">@StockStatuses.Label(status)</span>

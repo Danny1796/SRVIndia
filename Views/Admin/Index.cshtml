@@ -1,165 +1,121 @@
 ﻿@model IEnumerable<SRVIndia.Models.Enquiries>
-
 @{
-    ViewData["Title"] = "All Enquiries";
+    ViewData["Title"] = "Enquiries";
+    var list = Model.ToList();
+    var pending = list.Count(e => !e.IsReply);
+    ViewData["Subtitle"] = $"{list.Count} total · {pending} awaiting reply";
+    ViewData["BackUrl"] = Url.Action("Dashboard");
+
+    string Digits(string? s) => new string((s ?? "").Where(char.IsDigit).ToArray());
+    string WhatsApp(string? mobile)
+    {
+        var d = Digits(mobile);
+        if (d.Length == 10) d = "91" + d;
+        return d.Length >= 10 ? "https://wa.me/" + d : "";
+    }
 }
 
-<style>
-    .enquiry-table {
-        width: 100%;
-    }
-
-        .enquiry-table table {
-            width: 100%;
-            margin-bottom: 0;
-        }
-
-        .enquiry-table th,
-        .enquiry-table td {
-            padding: 12px;
-            vertical-align: middle;
-            white-space: nowrap;
-        }
-
-            .enquiry-table td:last-child,
-            .enquiry-table th:last-child {
-                text-align: center;
-            }
-
-    /* Tablet */
-    @@media (max-width:991px) {
-        .enquiry-table {
-            overflow-x: auto;
-        }
-
-            .enquiry-table th,
-            .enquiry-table td {
-                font-size: 14px;
-                padding: 10px;
-            }
-    }
-
-    /* Mobile */
-    @@media (max-width:767px) {
-
-        .enquiry-table table,
-        .enquiry-table thead,
-        .enquiry-table tbody,
-        .enquiry-table th,
-        .enquiry-table td,
-        .enquiry-table tr {
-            display: block;
-            width: 100%;
-        }
-
-        .enquiry-table thead {
-            display: none;
-        }
-
-        .enquiry-table tr {
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            background: #fff;
-            box-shadow: 0 2px 8px rgba(0,0,0,.08);
-            padding: 10px;
-        }
-
-        .enquiry-table td {
-            border: none;
-            border-bottom: 1px solid #eee;
-            position: relative;
-            padding: 10px 10px 10px 45%;
-            text-align: right;
-            white-space: normal;
-        }
-
-            .enquiry-table td:last-child {
-                border-bottom: none;
-                text-align: center;
-                padding-left: 10px;
-            }
-
-            .enquiry-table td::before {
-                content: attr(data-label);
-                position: absolute;
-                left: 10px;
-                top: 10px;
-                width: 40%;
-                font-weight: bold;
-                text-align: left;
-                color: #333;
-            }
-
-            .enquiry-table td:last-child::before {
-                display: none;
-            }
-
-        .btn-sm,
-        .btn-success {
-            width: 100%;
-        }
-
-        .d-flex {
-            flex-direction: column;
-            align-items: stretch !important;
-        }
-    }
-</style>
-
-<div class="container-fluid mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        @* <h2>Submitted Enquiries</h2> *@
-        @* <a asp-action="Create" class="btn btn-success">Add New Enquiry</a> *@
+<div class="a-toolbar">
+    <div class="a-search">
+        <i class="fa fa-magnifying-glass"></i>
+        <input type="search" id="q" class="form-control" placeholder="Search name, phone, city, product…" autocomplete="off" />
     </div>
-
-    <div class="table-responsive enquiry-table">
-        <table class="table table-striped table-hover table-bordered">
-            <thead class="table-dark">
-                <tr>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Mobile No.</th>
-                    <th>State</th>
-                    <th>City</th>
-                    <th>Product Name</th>
-                    <th>Business Type</th>
-                    <th>Message</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td data-label="ID">@item.Id</td>
-                        <td data-label="Name">@item.PersonName</td>
-                        <td data-label="Email">@item.UserEmail</td>
-                        <td data-label="Mobile">@item.MobileNo</td>
-                        <td data-label="State">@item.States</td>
-                        <td data-label="City">@item.City</td>
-                        <td data-label="Product">@item.ProductName</td>
-                        <td data-label="Business">@item.BusinessType</td>
-                        <td data-label="Message">
-                            @(item.UserMessage?.Length > 50
-                                ? item.UserMessage.Substring(0, 47) + "..."
-                                : item.UserMessage)
-                        </td>
-                        <td data-label="Action">
-                            <a asp-action="Details"
-                               asp-route-id="@item.Id"
-                               class="btn btn-info btn-sm">
-                                View
-                            </a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-
-        </table>
+    <div class="a-segments" role="tablist">
+        <button type="button" class="active" data-filter="all">All<span class="count">@list.Count</span></button>
+        <button type="button" data-filter="pending">Awaiting reply<span class="count">@pending</span></button>
+        <button type="button" data-filter="replied">Replied<span class="count">@(list.Count - pending)</span></button>
     </div>
-
 </div>
+
+@if (!list.Any())
+{
+    <div class="a-card a-empty"><i class="fa fa-inbox"></i>No enquiries have been submitted yet.</div>
+}
+else
+{
+    <div class="a-list a-list-grid" id="list">
+        @foreach (var item in list)
+        {
+            var name = string.IsNullOrWhiteSpace(item.PersonName) ? "Unknown" : item.PersonName;
+            var location = string.Join(", ", new[] { item.City, item.States }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            var wa = WhatsApp(item.MobileNo);
+            var search = $"{item.PersonName} {item.UserEmail} {item.MobileNo} {item.City} {item.States} {item.ProductName} {item.BusinessType} {item.UserMessage}".ToLowerInvariant();
+
+            <div class="a-card a-item" data-status="@(item.IsReply ? "replied" : "pending")" data-search="@search">
+                <a asp-action="Details" asp-route-id="@item.Id" class="d-block text-reset">
+                    <div class="a-item-top">
+                        <span class="a-avatar">@char.ToUpperInvariant(name[0])</span>
+                        <div class="main">
+                            <div class="name">@name</div>
+                            <div class="sub"><i class="fa fa-location-dot me-1"></i>@(string.IsNullOrEmpty(location) ? "—" : location)</div>
+                        </div>
+                        <div class="text-end">
+                            @if (item.CreatedAt.Year > 2000)
+                            {
+                                <div class="time">@item.CreatedAt.ToString("dd MMM")</div>
+                            }
+                            <span class="a-chip @(item.IsReply ? "ok" : "warn") mt-1">@(item.IsReply ? "Replied" : "New")</span>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.UserMessage))
+                    {
+                        <div class="msg">@item.UserMessage</div>
+                    }
+                    <div class="meta">
+                        @if (!string.IsNullOrWhiteSpace(item.ProductName))
+                        {
+                            <span class="a-chip primary"><i class="fa fa-box"></i>@item.ProductName</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.BusinessType))
+                        {
+                            <span class="a-chip"><i class="fa fa-briefcase"></i>@item.BusinessType</span>
+                        }
+                    </div>
+                </a>
+                <div class="d-flex gap-2 mt-3">
+                    <a href="@(string.IsNullOrEmpty(Digits(item.MobileNo)) ? "#" : "tel:" + Digits(item.MobileNo))"
+                       class="a-btn a-btn-sm a-btn-soft flex-fill @(string.IsNullOrEmpty(Digits(item.MobileNo)) ? "disabled opacity-50" : "")">
+                        <i class="fa fa-phone"></i> Call
+                    </a>
+                    <a href="@(string.IsNullOrEmpty(wa) ? "#" : wa)" target="_blank" rel="noopener"
+                       class="a-btn a-btn-sm a-btn-light flex-fill @(string.IsNullOrEmpty(wa) ? "disabled opacity-50" : "")">
+                        <i class="fab fa-whatsapp" style="color:#16a34a"></i> WhatsApp
+                    </a>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="a-btn a-btn-sm a-btn-light" aria-label="Open">
+                        <i class="fa fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="a-card a-empty mt-2" id="noResults" style="display:none"><i class="fa fa-magnifying-glass"></i>No enquiries match your search.</div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var q = document.getElementById('q');
+            var items = Array.prototype.slice.call(document.querySelectorAll('#list > .a-item'));
+            var buttons = document.querySelectorAll('[data-filter]');
+            var none = document.getElementById('noResults');
+            var filter = new URLSearchParams(location.search).get('filter') || 'all';
+
+            function apply() {
+                var term = (q.value || '').trim().toLowerCase();
+                var shown = 0;
+                items.forEach(function (el) {
+                    var ok = (filter === 'all' || el.dataset.status === filter)
+                          && (!term || el.dataset.search.indexOf(term) !== -1);
+                    el.style.display = ok ? '' : 'none';
+                    if (ok) shown++;
+                });
+                if (none) none.style.display = items.length && !shown ? '' : 'none';
+                buttons.forEach(function (b) { b.classList.toggle('active', b.dataset.filter === filter); });
+            }
+
+            buttons.forEach(function (b) { b.addEventListener('click', function () { filter = b.dataset.filter; apply(); }); });
+            q.addEventListener('input', apply);
+            apply();
+        })();
+    </script>
+}

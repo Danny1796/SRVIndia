@@ -1,0 +1,112 @@
+@model IEnumerable<SRVIndia.Models.AdminUser>
+@using SRVIndia.Security
+@{
+    ViewData["Title"] = "Users & Rights";
+    ViewData["Subtitle"] = $"{Model.Count()} admin users";
+    ViewData["BackUrl"] = Url.Action("Dashboard", "Admin");
+    var pageTitles = AdminPages.All.ToDictionary(p => p.Key, p => p.Title);
+}
+
+@section TopActions {
+    <a asp-action="Create" class="a-btn a-btn-sm a-btn-primary a-desktop-only"><i class="fa fa-user-plus"></i> Add user</a>
+}
+
+<div class="a-toolbar">
+    <div class="a-search">
+        <i class="fa fa-magnifying-glass"></i>
+        <input type="search" id="q" class="form-control" placeholder="Search users…" autocomplete="off" />
+    </div>
+</div>
+
+<div class="a-list a-list-grid" id="list">
+    @foreach (var u in Model)
+    {
+        var initials = string.Concat(u.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+        var locked = u.LockoutEndUtc > DateTime.UtcNow;
+
+        <div class="a-card a-item" data-search="@($"{u.FullName} {u.Username} {u.Email} {u.Role}".ToLowerInvariant())">
+            <div class="a-item-top">
+                <span class="a-avatar" style="@(u.IsSuperAdmin ? "background:var(--a-danger-soft);color:var(--a-danger)" : "")">@initials</span>
+                <div class="main">
+                    <div class="name">@u.FullName</div>
+                    <div class="sub">@("@" + u.Username + (string.IsNullOrEmpty(u.Email) ? "" : " · " + u.Email))</div>
+                </div>
+                <span class="a-chip @(u.IsSuperAdmin ? "danger" : "")">@u.Role</span>
+            </div>
+
+            <div class="meta">
+                @if (u.IsActive)
+                {
+                    <span class="a-chip ok"><i class="fa fa-circle" style="font-size:.5rem"></i>Active</span>
+                }
+                else
+                {
+                    <span class="a-chip warn"><i class="fa fa-ban"></i>Disabled</span>
+                }
+                @if (locked)
+                {
+                    <span class="a-chip dark"><i class="fa fa-lock"></i>Locked</span>
+                }
+                <span class="a-chip"><i class="fa fa-clock"></i>@(u.LastLoginAt?.ToString("dd MMM, HH:mm") ?? "Never signed in")</span>
+            </div>
+
+            <div class="mt-2">
+                <div class="a-label mb-1" style="font-size:.72rem;color:var(--a-muted)">PAGE RIGHTS</div>
+                <div class="d-flex flex-wrap gap-1">
+                    @if (u.IsSuperAdmin)
+                    {
+                        <span class="a-chip primary"><i class="fa fa-shield-halved"></i>All pages</span>
+                    }
+                    else if (!u.Permissions.Any())
+                    {
+                        <span class="text-muted small">No pages assigned</span>
+                    }
+                    else
+                    {
+                        foreach (var p in u.Permissions.OrderBy(p => p.PageKey))
+                        {
+                            <span class="a-chip @(p.CanEdit ? "primary" : "")" title="@(p.CanEdit ? "Add & Edit" : "Read only")">
+                                <i class="fa @(p.CanEdit ? "fa-pen" : "fa-eye")"></i>@(pageTitles.TryGetValue(p.PageKey, out var t) ? t : p.PageKey) · @(p.CanEdit ? "Edit" : "Read")
+                            </span>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <a asp-action="Edit" asp-route-id="@u.Id" class="a-btn a-btn-sm a-btn-soft flex-fill"><i class="fa fa-pen"></i> Edit</a>
+                <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post" class="flex-fill m-0">
+                    <button type="submit" class="a-btn a-btn-sm a-btn-light w-100">
+                        <i class="fa @(u.IsActive ? "fa-user-slash" : "fa-user-check")"></i> @(u.IsActive ? "Disable" : "Enable")
+                    </button>
+                </form>
+                <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="m-0"
+                      onsubmit="return confirm('Delete user @u.Username? This cannot be undone.');">
+                    <button type="submit" class="a-btn a-btn-sm a-btn-danger-soft" aria-label="Delete @u.Username"><i class="fa fa-trash"></i></button>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+<div class="a-card a-empty mt-2" id="noResults" style="display:none"><i class="fa fa-user-xmark"></i>No users match your search.</div>
+
+<a asp-action="Create" class="a-fab a-mobile-only" aria-label="Add user"><i class="fa fa-plus"></i></a>
+
+@section Scripts {
+    <script>
+        (function () {
+            var q = document.getElementById('q');
+            var items = Array.prototype.slice.call(document.querySelectorAll('#list > .a-item'));
+            var none = document.getElementById('noResults');
+            q.addEventListener('input', function () {
+                var term = q.value.trim().toLowerCase(), shown = 0;
+                items.forEach(function (el) {
+                    var ok = !term || el.dataset.search.indexOf(term) !== -1;
+                    el.style.display = ok ? '' : 'none';
+                    if (ok) shown++;
+                });
+                none.style.display = shown ? 'none' : '';
+            });
+        })();
+    </script>
+}

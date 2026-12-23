@@ -1,0 +1,158 @@
+@model List<SRVIndia.Models.StockRow>
+@{
+    ViewData["Title"] = "Stock & availability";
+    var outCount = Model.Count(r => r.Status == StockStatuses.OutOfStock);
+    var lowCount = Model.Count(r => r.Status == StockStatuses.LowStock);
+    ViewData["Subtitle"] = $"{Model.Count} products · {lowCount} limited · {outCount} out of stock";
+    ViewData["BackUrl"] = Url.Action("Dashboard");
+    var canEdit = ViewBag.CanEdit as bool? ?? false;
+    var categoryIcons = BuiltInProducts.MenuGroups.ToDictionary(g => g.Title, g => g.Icon);
+}
+
+@if (ViewBag.DbError is string dbError)
+{
+    <div class="a-alert err"><i class="fa fa-database"></i><span>@dbError</span></div>
+}
+
+@if (!canEdit)
+{
+    <partial name="_ReadOnlyNotice" />
+}
+else
+{
+    <div class="a-alert info">
+        <i class="fa fa-circle-info"></i>
+        <span>Tap a status to change it. It is saved straight away and shown on the product page within seconds. <strong>Out of stock</strong> products are also marked on the home page.</span>
+    </div>
+}
+
+<div class="a-toolbar">
+    <div class="a-search">
+        <i class="fa fa-magnifying-glass"></i>
+        <input type="search" id="q" class="form-control" placeholder="Search product or category…" autocomplete="off" />
+    </div>
+    <div class="a-segments" role="group" aria-label="Filter by stock">
+        <button type="button" class="active" data-filter="">All<span class="count">@Model.Count</span></button>
+        <button type="button" data-filter="@StockStatuses.InStock">Available<span class="count">@(Model.Count - lowCount - outCount)</span></button>
+        <button type="button" data-filter="@StockStatuses.LowStock">Limited<span class="count">@lowCount</span></button>
+        <button type="button" data-filter="@StockStatuses.OutOfStock">Out of stock<span class="count">@outCount</span></button>
+    </div>
+</div>
+
+<div class="a-list a-list-grid" id="list">
+    @foreach (var r in Model)
+    {
+        var id = "s-" + r.Key.Replace(':', '-');
+        <div class="a-card a-stock" data-status="@r.Status" data-search="@($"{r.Name} {r.Category}".ToLowerInvariant())">
+            <div class="a-stock-top">
+                <span class="thumb">
+                    @if (r.Image != null)
+                    {
+                        <img src="@r.Image" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <i class="fa @(categoryIcons.GetValueOrDefault(r.Category, "fa-box"))"></i>
+                    }
+                </span>
+                <div class="main">
+                    <div class="name">@r.Name</div>
+                    <div class="sub">
+                        @r.Category
+                        @if (!r.IsLive)
+                        {
+                            <span class="a-chip warn ms-1"><i class="fa fa-eye-slash"></i>Draft</span>
+                        }
+                    </div>
+                </div>
+                @if (r.IsLive)
+                {
+                    <a asp-controller="Home" asp-action="@r.ViewUrlAction" asp-route-id="@r.ViewUrlId" target="_blank" rel="noopener"
+                       class="a-btn a-btn-sm a-btn-light" title="View on website" aria-label="View @r.Name on website"><i class="fa fa-arrow-up-right-from-square"></i></a>
+                }
+            </div>
+
+            <form asp-action="SetStock" method="post" class="a-seg a-seg-stock" role="radiogroup" aria-label="@r.Name stock" data-stock-form>
+                <input type="hidden" name="key" value="@r.Key" />
+                @foreach (var s in StockStatuses.All)
+                {
+                    <label>
+                        <input type="radio" name="status" value="@s" checked="@(r.Status == s)" disabled="@(!canEdit)" />
+                        <span><i class="fa @StockStatuses.Icon(s)"></i> @(s == StockStatuses.LowStock ? "Limited" : StockStatuses.Label(s))</span>
+                    </label>
+                }
+                <noscript><button type="submit" class="a-btn a-btn-sm a-btn-primary mt-2">Save</button></noscript>
+            </form>
+            <div class="a-help mt-2 mb-0" data-stock-msg>
+                @if (r.UpdatedAt.HasValue)
+                {
+                    <span>Updated @r.UpdatedAt.Value.ToString("dd MMM, HH:mm")@(string.IsNullOrEmpty(r.UpdatedBy) ? "" : " by " + r.UpdatedBy)</span>
+                }
+            </div>
+        </div>
+    }
+</div>
+<div class="a-card a-empty mt-2" id="noResults" style="display:none"><i class="fa fa-magnifying-glass"></i>No products match.</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var cards = Array.prototype.slice.call(document.querySelectorAll('#list > .a-stock'));
+            var q = document.getElementById('q');
+            var none = document.getElementById('noResults');
+            var filter = '';
+
+            function apply() {
+                var term = q.value.trim().toLowerCase(), shown = 0;
+                cards.forEach(function (c) {
+                    var ok = (!term || c.dataset.search.indexOf(term) !== -1) && (!filter || c.dataset.status === filter);
+                    c.style.display = ok ? '' : 'none';
+                    if (ok) shown++;
+                });
+                none.style.display = shown ? 'none' : '';
+            }
+            q.addEventListener('input', apply);
+            document.querySelectorAll('[data-filter]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    document.querySelectorAll('[data-filter]').forEach(function (x) { x.classList.toggle('active', x === b); });
+                    filter = b.dataset.filter;
+                    apply();
+                });
+            });
+
+            // Save on change (no page reload). On failure the previous choice is restored.
+            document.querySelectorAll('[data-stock-form]').forEach(function (form) {
+                var card = form.closest('.a-stock');
+                var msg = card.querySelector('[data-stock-msg]');
+                form.addEventListener('change', function (e) {
+                    var input = e.target;
+                    var previous = card.dataset.status;
+                    var body = new FormData(form);
+                    form.classList.add('is-saving');
+                    msg.textContent = 'Saving…';
+                    fetch(form.action, { method: 'POST', body: body, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                        .then(function (r) {
+                            var json = (r.headers.get('content-type') || '').indexOf('json') !== -1;
+                            if (!json) throw new Error('You may not have permission to change stock, or your session has expired. Reload the page.');
+                            return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error(d.message || 'Could not save.'); return d; });
+                        })
+                        .then(function (d) {
+                            card.dataset.status = input.value;
+                            msg.innerHTML = '<i class="fa fa-check" style="color:var(--a-success)"></i> Saved: ' + d.label;
+                            apply();
+                        })
+                        .catch(function (err) {
+                            var back = form.querySelector('input[value="' + previous + '"]');
+                            if (back) back.checked = true;
+                            msg.innerHTML = '';
+                            var s = document.createElement('span');
+                            s.style.color = 'var(--a-danger)';
+                            s.textContent = err.message;
+                            msg.appendChild(s);
+                        })
+                        .finally(function () { form.classList.remove('is-saving'); });
+                });
+            });
+        })();
+    </script>
+}

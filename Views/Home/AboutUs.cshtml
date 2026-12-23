@@ -1,122 +1,128 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "About SRV";
 }
 
-<section class="about-bg">
-    <div class="wrapper">
-        <div class="slogan">"Power of Dream - Believe in your dreams, create your future."</div>
+<section class="page-hero">
+    <div class="srv-container">
+        <ol class="crumbs">
+            <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li><a asp-controller="Home" asp-action="AboutUs">About SRV</a></li>
+            <li>Company Profile</li>
+        </ol>
+        <span class="eyebrow">Company profile</span>
+        <h1>Power of Dream. Believe in your dreams, create your future.</h1>
+        <p class="lead">SRV India designs and manufactures premium mobile accessories that combine quality, performance and reliability, guided by "Make in India, Make for the World".</p>
     </div>
 </section>
-<div class="wrapper">
-    <div class="breadcrumb"><a asp-controller="Home" asp-action="Index">Home</a>
-        <a asp-controller="Home" asp-action="AboutUs">About SRV</a>
-        <strong>Company Profile</strong></div>
-</div>
-<section>
-    <div class="agent-flex-wrapper">
-        <div class="text">
-            <div class="et wow fadeInLeft">Brand Origin</div>
-            <div class="text-heading wow fadeInLeft" data-wow-delay="0.3s">SRV Culture</div>
-            <div class="text-content  wow fadeInLeft" data-wow-delay="0.5s">
-                <p>SRV comes from "<strong>"Power of Dream - Believe in your dreams, create your future."</strong>", SRV – Power of Dream, the culture 
-                    often referred to as the "SRV Cluster" of values) is built around a collective drive for success and mutual respect. It</p>
-            </div>
 
+<!-- ===================== BRAND ORIGIN ===================== -->
+<section class="section">
+    <div class="srv-container split">
+        <div class="split-text reveal">
+            <span class="eyebrow">Brand origin</span>
+            <h2>SRV Culture</h2>
+            <p>
+                SRV comes from <strong>"Power of Dream - Believe in your dreams, create your future."</strong> The culture of SRV,
+                often referred to as the "SRV Cluster" of values, is built around a collective drive for success and mutual respect.
+            </p>
+            <a class="link-arrow" asp-controller="Home" asp-action="Culture">Explore our culture <i class="fa-solid fa-arrow-right"></i></a>
         </div>
-        <div class="pic wow fadeInUp"><img src="~/images/About/slidenew1srv.png" alt="Happy people"></div>
-    </div>
-</section>
-
-<section class="about-spirit">
-    <div class="wrapper">
-        <div class="spirit">
-            <div class="text-heading wow fadeInUp" data-wow-delay="0.3s">Created with Care,<br>Driven by Innovation.</div>
-            <div class="text-content wow fadeInUp" data-wow-delay="0.9s">
-                <p>We begin with everyday experiences, seeking inspiration in the connection between life and digital products. </p>
-                <P>By blending design, craftsmanship, and technology, we explore diverse expressions of mobile accessories and unlock
-                    new possibilities for the digital lifestyle.We aspire for our products to be more than just accessories—they are companions in your life and business.</P>
-            </div>
+        <div class="split-media reveal" data-delay="2">
+            <img src="~/images/About/slidenew1srv.png" alt="The SRV India team" loading="lazy">
         </div>
     </div>
 </section>
 
-
-<section>
-    <div class="wrapper mission">
-        <div class="mission-wrapper">
-            <div class="mission-pic"><img src="~/images/About/srvmission.png" alt="Our Mission"></div>
-            <div class="mission-text">
-                <div class="mission-heading">Our Mission</div>
-                <div class="text-group">
-                    <p>Make lt Easier To Use, Better Life.</p>
-                    <p>
-                        SRV – Power of Dream, the mission is to empower the digital generation of India through premium accessories. Key pillars of this mission include:
-
-                        <br>
-                        Innovation: Creating durable and reliable products that enhance everyday life.
-
-                        <br>
-                        Quality: Maintaining uncompromising standards in every design.
-
-                        <br>
-                        Connection: Building meaningful relationships so every customer feels valued and supported.
-                        “At SRV, our mission is to empower the digital generation of India through innovative, high-quality accessories that
-                        simplify everyday life. We focus on durability, smart design, and building meaningful connections with our customers—making
-                        technology more accessible, reliable, and impactful.”
-
-                        If you want, I can make it more modern, premium, or startup-style .
-                    </p>
-                </div>
-            </div>
+<!-- ===================== SPIRIT ===================== -->
+<section class="section section-dark">
+    <div class="srv-container">
+        <div class="section-head center reveal" style="margin-bottom:0">
+            <span class="eyebrow">Our spirit</span>
+            <h2>Created with Care, Driven by Innovation.</h2>
+            <p>
+                We begin with everyday experiences, seeking inspiration in the connection between life and digital products. By blending
+                design, craftsmanship and technology, we explore diverse expressions of mobile accessories and unlock new possibilities
+                for the digital lifestyle. We aspire for our products to be more than accessories: companions in your life and business.
+            </p>
         </div>
-        <div class="mission-wrapper">
-            <div class="mission-pic"><img src="~/images/About/srvphy.png" alt="Our Philosophy"></div>
-            <div class="mission-text">
-                <div class="mission-heading">Our Philosophy</div>
-                <div class="text-group">
-                    <p>
-                        The philosophy of SRV is built on a core mathematical success equation that defines every interaction with their customers:
-                        <br><b>	S Service + R Relation V Victory</b><br>
-                        This principle guides the brand's operations through three distinct pillars:Service (S): This represents the brand's commitment 
-                        to delivering exceptional, high-quality, and performance-driven mobile accessories. It is the foundation of their mission to provide
-                        innovative and reliable products that empower users.Relation (R): This focuses on building strong, trustful, and meaningful connections
-                        with customers. The goal is to ensure every customer feels valued, supported, and confident in their choice of the brand.Victory (V):
-                        When the previous two pillars are met, it results in a "Victory"—a collective win for the customers, the team, and the brand. For the 
-                        customer, this means achieving their ambitions and supporting their digital lifestyle through trusted tools.The brand slogan, "Power of Dream,
-                        " reinforces this philosophy by promising to empower ambitions and achieve this shared Victory together with their customers.Would you like me 
-                        to create a visual graphic or social media post highlighting this equation for your brand?
-                    </p>
-                </div>
-            </div>
+    </div>
+</section>
+
+<!-- ===================== MISSION ===================== -->
+<section class="section">
+    <div class="srv-container split">
+        <div class="split-media reveal">
+            <img src="~/images/About/opt/srvmission.jpg" alt="Our Mission" loading="lazy">
         </div>
-        <div class="mission-wrapper">
-            <div class="mission-pic"><img src="~/images/About/socialsrv.png" alt="Social Responsibility"></div>
-            <div class="mission-text">
-                <div class="mission-heading">Social Responsibility</div>
-                <div class="text-group">
-                    <p>
-                        While the provided company documents do not explicitly list a standalone "Social Responsibility" or "CSR" policy, the 
-                        brand's Mission and Vision statements reflect a strong commitment to empowering the community and fostering trust within India's digital landscape.
+        <div class="split-text reveal" data-delay="2">
+            <span class="eyebrow">Our mission</span>
+            <h2>Make It Easier To Use, Better Life.</h2>
+            <p>
+                At SRV, our mission is to empower the digital generation of India through innovative, high-quality accessories that
+                simplify everyday life. We focus on durability, smart design and meaningful connections with our customers, making
+                technology more accessible, reliable and impactful.
+            </p>
+            <ul class="check-list">
+                <li><span><strong>Innovation:</strong> creating durable and reliable products that enhance everyday life.</span></li>
+                <li><span><strong>Quality:</strong> maintaining uncompromising standards in every design.</span></li>
+                <li><span><strong>Connection:</strong> building meaningful relationships so every customer feels valued and supported.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
 
-                        Based on the SRV – Power of Dream philosophy, their approach to responsibility can be viewed through these key areas:
+<!-- ===================== PHILOSOPHY ===================== -->
+<section class="section section-muted">
+    <div class="srv-container split reverse">
+        <div class="split-media reveal">
+            <img src="~/images/About/opt/srvphy.jpg" alt="Our Philosophy" loading="lazy">
+        </div>
+        <div class="split-text reveal" data-delay="2">
+            <span class="eyebrow">Our philosophy</span>
+            <h2>Service + Relation = Victory</h2>
+            <p>The philosophy of SRV is built on a simple success equation that defines every interaction with our customers.</p>
+            <ul class="check-list">
+                <li><span><strong>Service (S):</strong> our commitment to delivering exceptional, high-quality, performance-driven mobile accessories.</span></li>
+                <li><span><strong>Relation (R):</strong> building strong, trustful and meaningful connections so every customer feels confident in their choice.</span></li>
+                <li><span><strong>Victory (V):</strong> when service and relation come together, the result is a shared win for customers, the team and the brand.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
 
-                        Empowering the Digital Generation
+<!-- ===================== SOCIAL RESPONSIBILITY ===================== -->
+<section class="section">
+    <div class="srv-container split">
+        <div class="split-media reveal">
+            <img src="~/images/About/opt/socialsrv.jpg" alt="Social Responsibility" loading="lazy">
+        </div>
+        <div class="split-text reveal" data-delay="2">
+            <span class="eyebrow">Social responsibility</span>
+            <h2>Empowering India's digital generation</h2>
+            <p>
+                Our mission and vision reflect a strong commitment to empowering the community and fostering trust within India's
+                digital landscape.
+            </p>
+            <ul class="check-list">
+                <li><span><strong>Mission-driven purpose:</strong> high-quality tools that are more than gadgets; they are essential for ambition and creativity.</span></li>
+                <li><span><strong>Accessibility:</strong> durable, performance-driven accessories so users everywhere have reliable technology to support their growth.</span></li>
+                <li><span><strong>Customer-centric value:</strong> prioritising human connection over simple transactions.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
 
-                        Mission-Driven Purpose The brand is dedicated to empowering India's digital generation by providing high-quality tools that are 
-                        more than just gadgets—they are essential for ambition and creativity.
-                        Accessibility: By focusing on durable and performance-driven mobile accessories, 
-                        the brand ensures that users everywhere have reliable technology to support their growth.
-
-                        Building Trust and Ethical Relations
-
-                        The Relation Pillar: A core part of the  equation is building meaningful and trustful connections with the community.
-                        Customer-Centric Value: The brand philosophy ensures that every customer feels "valued, supported, and confident,
-                        prioritizing human connection over simple transactions.
-
-                        Would you like me to help you draft a formal "Corporate Social Responsibility" (CSR) statement for SRV based on these values?
-                    </p>
-                </div>
+<section class="section-sm" style="padding-bottom:88px">
+    <div class="srv-container">
+        <div class="cta-band dark reveal">
+            <div>
+                <h2>Let's build something together</h2>
+                <p>Talk to our team about products, pricing or becoming an SRV partner.</p>
+            </div>
+            <div class="btn-row">
+                <a class="btn btn-primary" asp-controller="Home" asp-action="ContactUs">Contact us <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="btn btn-ghost-light" asp-controller="Home" asp-action="DistributorForm">Become a Dealer</a>
             </div>
         </div>
     </div>
-</section>	
+</section>

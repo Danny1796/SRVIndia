@@ -2,101 +2,25 @@
     ViewData["Title"] = "Mobile Accessories";
 }
 
-<style>
-    body {
-        background: #f5f7fa;
-    }
+<section class="coming">
+    <div class="srv-container coming-inner">
+        <div class="coming-icon"><i class="fa-solid fa-headphones"></i></div>
+        <span class="pill"><i class="fa-solid fa-rocket"></i> Launching soon</span>
+        <h1>Mobile Accessories</h1>
+        <p class="lead">
+            We are working hard to bring you a premium collection of chargers, earbuds, power banks, USB cables, mobile covers,
+            screen guards, smart gadgets and many more accessories. Our Mobile Accessories store will be available soon.
+        </p>
 
-    .coming-section {
-        min-height: 85vh;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .coming-card {
-        background: #fff;
-        border-radius: 20px;
-        padding: 50px;
-        text-align: center;
-        box-shadow: 0 10px 35px rgba(0,0,0,.12);
-        max-width: 700px;
-        width: 100%;
-    }
-
-        .coming-card img {
-            width: 180px;
-            margin-bottom: 25px;
-        }
-
-        .coming-card h1 {
-            font-size: 42px;
-            font-weight: bold;
-            color: #0d6efd;
-        }
-
-        .coming-card h4 {
-            color: #555;
-            margin-top: 15px;
-        }
-
-        .coming-card p {
-            color: #666;
-            font-size: 18px;
-            margin-top: 20px;
-        }
-
-    .badge-coming {
-        display: inline-block;
-        background: #ffc107;
-        color: #000;
-        padding: 8px 20px;
-        border-radius: 30px;
-        font-weight: bold;
-        margin-top: 20px;
-    }
-
-    .btn-home {
-        margin-top: 30px;
-        border-radius: 30px;
-        padding: 12px 30px;
-    }
-</style>
-
-<div class="container coming-section">
-
-    <div class="coming-card">
-
-        <img src="https://cdn-icons-png.flaticon.com/512/1048/1048941.png" alt="Mobile Accessories">
-
-        <div class="badge-coming">
-            🚀 Launching Soon
+        <div class="grid grid-3">
+            <div class="card"><div class="card-icon"><i class="fa-solid fa-charging-station"></i></div><h3>Chargers & Power Banks</h3><p>Fast, safe charging</p></div>
+            <div class="card"><div class="card-icon"><i class="fa-solid fa-headphones"></i></div><h3>Earbuds & Audio</h3><p>Clear, immersive sound</p></div>
+            <div class="card"><div class="card-icon"><i class="fa-solid fa-plug"></i></div><h3>Cables & Covers</h3><p>Built to last</p></div>
         </div>
 
-        <h1>Mobile Accessories</h1>
-
-        <h4>Coming Soon on SRV INDIA</h4>
-
-        <p>
-            We are working hard to bring you a premium collection of
-            <strong>
-                Mobile Chargers, Earbuds, Power Banks, USB Cables,
-                Mobile Covers, Screen Guards, Smart Gadgets
-            </strong>
-            and many more accessories.
-        </p>
-
-        <p>
-            Stay connected with <strong>SRV INDIA</strong>.
-            Our Mobile Accessories Store will be available soon.
-        </p>
-
-        <a asp-controller="Home"
-           asp-action="Index"
-           class="btn btn-primary btn-home">
-            ⬅ Back to Home
-        </a>
-
+        <div class="btn-row">
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index"><i class="fa-solid fa-house"></i> Back to home</a>
+            <a class="btn btn-ghost-light" asp-controller="Home" asp-action="ContactUs">Get notified</a>
+        </div>
     </div>
-
-</div>
+</section>

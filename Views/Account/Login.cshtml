@@ -1,0 +1,115 @@
+﻿@model SRVIndia.Models.LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#121417" />
+    <title>Sign in | SRV Admin</title>
+    <link rel="icon" type="image/png" href="~/images/Logo/SRV.PNG">
+    <link rel="apple-touch-icon" href="~/images/Logo/SRV.PNG">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <style>
+        body.admin { background: #121417; }
+        .l-wrap { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+        .l-hero {
+            flex: 0 0 auto; color: #fff; padding: calc(40px + var(--safe-top)) 24px 56px;
+            background: radial-gradient(120% 120% at 100% 0%, rgba(240,131,0,.6) 0%, #2B3138 45%, #121417 100%);
+        }
+        .l-hero img { height: 52px; margin-bottom: 28px; background: #fff; border-radius: 12px; padding: 6px 12px; }
+        .l-hero h1 { font-size: 1.75rem; font-weight: 800; margin: 0 0 6px; }
+        .l-hero p { opacity: .75; margin: 0; }
+        .l-panel {
+            flex: 1; background: var(--a-surface); border-radius: 28px 28px 0 0; margin-top: -28px;
+            padding: 28px 22px calc(24px + var(--safe-bottom));
+        }
+        .l-input { position: relative; }
+        .l-input > i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--a-muted); }
+        .l-input .form-control { padding-left: 44px; min-height: 54px; }
+        .l-input .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--a-muted); width: 44px; height: 44px; }
+        .l-panel .a-btn { min-height: 54px; font-size: 1rem; }
+
+        @@media (min-width: 768px) {
+            .l-wrap { align-items: center; justify-content: center; padding: 24px; background: radial-gradient(120% 120% at 100% 0%, rgba(240,131,0,.35) 0%, #121417 60%); }
+            .l-card { width: 100%; max-width: 440px; border-radius: 24px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+            .l-hero { padding: 36px 32px 56px; }
+            .l-panel { padding: 30px 32px 32px; }
+        }
+    </style>
+</head>
+<body class="admin">
+    <div class="l-wrap">
+        <div class="l-card d-flex flex-column flex-grow-1 flex-md-grow-0">
+            <div class="l-hero">
+                <img src="~/images/About/logore.png" alt="SRV India" />
+                <h1>Welcome back</h1>
+                <p>Sign in to the SRV admin panel</p>
+            </div>
+
+            <div class="l-panel">
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="a-alert err" role="alert"></div>
+
+                    <div class="a-field">
+                        <label asp-for="Username"></label>
+                        <div class="l-input">
+                            <i class="fa fa-user"></i>
+                            <input asp-for="Username" class="form-control" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username" autofocus />
+                        </div>
+                        <span asp-validation-for="Username"></span>
+                    </div>
+
+                    <div class="a-field">
+                        <label asp-for="Password"></label>
+                        <div class="l-input">
+                            <i class="fa fa-lock"></i>
+                            <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="Your password" style="padding-right:50px" />
+                            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password"><i class="fa fa-eye"></i></button>
+                        </div>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+
+                    <div class="a-switch-row pt-0">
+                        <label asp-for="RememberMe" class="t mb-0" style="font-weight:500">Keep me signed in</label>
+                        <div class="form-check form-switch m-0">
+                            <input asp-for="RememberMe" class="form-check-input" role="switch" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="a-btn a-btn-primary a-btn-block mt-2" id="submitBtn">
+                        Sign in <i class="fa fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <p class="text-center text-muted small mt-4 mb-0">
+                    <a href="/" class="text-muted"><i class="fa fa-arrow-left me-1"></i>Back to website</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var pw = document.getElementById('Password'), t = document.getElementById('pwToggle');
+            t.addEventListener('click', function () {
+                var show = pw.type === 'password';
+                pw.type = show ? 'text' : 'password';
+                t.querySelector('i').className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+            });
+            document.querySelector('form').addEventListener('submit', function () {
+                var b = document.getElementById('submitBtn');
+                b.disabled = true;
+                b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Signing in…';
+            });
+        })();
+    </script>
+</body>
+</html>

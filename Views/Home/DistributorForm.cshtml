@@ -1,152 +1,110 @@
 ﻿@model SRVIndia.Models.Distributor
-
 @{
-    ViewData["Title"] = "Distributor";
-}
-<style>
-    .form-container {
-        max-width: 900px;
-        margin: 40px auto;
-        padding: 10px;
-    }
-
-    .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-    }
-
-    input, select, textarea {
-        width: 100%;
-        padding: 12px;
-        border-radius: 6px;
-        border: 1px solid #ccc;
-    }
-
-    textarea {
-        height: 120px;
-    }
-
-    button {
-        margin-top: 20px;
-        padding: 12px 20px;
-        background: #333;
-        color: white;
-        border: none;
-        border-radius: 6px;
-    }
-    @@media(max-width: 850){
-       .grid{
-           display:flex;
-           flex-direction:column;
-           gap:10px;
-
-           padding: 15px;
-           width:95%;
-           margin:0 auto;
-       }
-
-
-    }
-</style>
-
-<div class="form-container">
-    <h3>Become a SRV India distributor by filling in your details</h3>
-
-    @if (ViewBag.Message != null)
+    ViewData["Title"] = "Become a Distributor";
+    var states = new[]
     {
-        <p style="color:green">@ViewBag.Message</p>
-    }
+        "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+        "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
+        "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"
+    };
+    var territories = new[]
+    {
+        "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
+        "Ladakh", "Lakshadweep", "Puducherry"
+    };
+}
 
-    <form asp-action="DistributorForm" method="post">
-        <div class="grid">
+<section class="page-hero">
+    <div class="srv-container">
+        <ol class="crumbs">
+            <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li>Distributor Form</li>
+        </ol>
+        <span class="eyebrow">Partner with SRV</span>
+        <h1>Become an SRV India distributor</h1>
+        <p class="lead">Join a growing network of retailers and distributors across India. Fill in your details and our partnership team will contact you.</p>
+    </div>
+</section>
 
-            <div>
-                <label>First Name *</label>
-                <input asp-for="FirstName" placeholder="Enter First Name" />
-            </div>
+<section class="section">
+    <div class="srv-container form-layout">
+        <div class="form-card reveal" id="application">
+            <partial name="_FormResult" />
+            <h2>Distributor application</h2>
+            <p class="form-intro">Fields marked <span style="color:var(--danger)">*</span> are required.</p>
 
-            <div>
-                <label>Last Name *</label>
-                <input asp-for="LastName" placeholder="Enter Last Name" />
-            </div>
-
-            <div>
-                <label>Email *</label>
-                <input asp-for="Email" placeholder="Enter Email" />
-            </div>
-
-            <div>
-                <label>Mobile *</label>
-                <input asp-for="Mobile" placeholder="Enter Mobile" />
-            </div>
-
-            <div>
-                <label>State *</label>
-                <select class="form-control" asp-for="State">
-                    <!-- States -->
-                    <option>Andhra Pradesh</option>
-                    <option>Arunachal Pradesh</option>
-                    <option>Assam</option>
-                    <option>Bihar</option>
-                    <option>Chhattisgarh</option>
-                    <option>Goa</option>
-                    <option>Gujarat</option>
-                    <option>Haryana</option>
-                    <option>Himachal Pradesh</option>
-                    <option>Jharkhand</option>
-                    <option>Karnataka</option>
-                    <option>Kerala</option>
-                    <option>Madhya Pradesh</option>
-                    <option>Maharashtra</option>
-                    <option>Manipur</option>
-                    <option>Meghalaya</option>
-                    <option>Mizoram</option>
-                    <option>Nagaland</option>
-                    <option>Odisha</option>
-                    <option>Punjab</option>
-                    <option>Rajasthan</option>
-                    <option>Sikkim</option>
-                    <option>Tamil Nadu</option>
-                    <option>Telangana</option>
-                    <option>Tripura</option>
-                    <option>Uttar Pradesh</option>
-                    <option>Uttarakhand</option>
-                    <option>West Bengal</option>
-
-                    <!-- Union Territories -->
-                    <option>Andaman and Nicobar Islands</option>
-                    <option>Chandigarh</option>
-                    <option>Dadra and Nagar Haveli and Daman and Diu</option>
-                    <option>Delhi</option>
-                    <option>Jammu and Kashmir</option>
-                    <option>Ladakh</option>
-                    <option>Lakshadweep</option>
-                    <option>Puducherry</option>
-                </select>
-            </div>
-
-            <div>
-                <label>City *</label>
-                <input asp-for="City" placeholder="Enter City" />
-            </div>
-
-            <div>
-                <label>Distributorship *</label>
-                <select asp-for="Distributorship">
-                    <option>Select</option>
-                    <option>Retail</option>
-                    <option>Wholesale</option>
-                </select>
-            </div>
-
-            <div>
-                <label>Message *</label>
-                <textarea asp-for="Message"></textarea>
-            </div>
-
+            <form asp-action="DistributorForm" method="post">
+                <div class="form-grid">
+                    <div class="field">
+                        <label asp-for="FirstName">First name <span class="req">*</span></label>
+                        <input asp-for="FirstName" type="text" placeholder="First name" autocomplete="given-name" />
+                        <span asp-validation-for="FirstName" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="LastName">Last name <span class="req">*</span></label>
+                        <input asp-for="LastName" type="text" placeholder="Last name" autocomplete="family-name" />
+                        <span asp-validation-for="LastName" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Email">Email <span class="req">*</span></label>
+                        <input asp-for="Email" type="email" placeholder="you@example.com" autocomplete="email" />
+                        <span asp-validation-for="Email" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Mobile">Mobile <span class="req">*</span></label>
+                        <input asp-for="Mobile" type="tel" placeholder="+91" autocomplete="tel" />
+                        <span asp-validation-for="Mobile" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="State">State <span class="req">*</span></label>
+                        <select asp-for="State">
+                            <option value="">Select state</option>
+                            <optgroup label="States">
+                                @foreach (var s in states) { <option>@s</option> }
+                            </optgroup>
+                            <optgroup label="Union Territories">
+                                @foreach (var s in territories) { <option>@s</option> }
+                            </optgroup>
+                        </select>
+                        <span asp-validation-for="State" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="City">City <span class="req">*</span></label>
+                        <input asp-for="City" type="text" placeholder="City" autocomplete="address-level2" />
+                        <span asp-validation-for="City" class="field-error"></span>
+                    </div>
+                    <div class="field full">
+                        <label asp-for="Distributorship">Distributorship <span class="req">*</span></label>
+                        <select asp-for="Distributorship">
+                            <option value="">Select type</option>
+                            <option>Retail</option>
+                            <option>Wholesale</option>
+                        </select>
+                        <span asp-validation-for="Distributorship" class="field-error"></span>
+                    </div>
+                    <div class="field full">
+                        <label asp-for="Message">Message <span class="req">*</span></label>
+                        <textarea asp-for="Message" placeholder="Tell us about your business, location and the products you're interested in"></textarea>
+                        <span asp-validation-for="Message" class="field-error"></span>
+                    </div>
+                    <div class="field full">
+                        <button type="submit" class="btn btn-primary" data-loading-text="Submitting…">Submit application <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                </div>
+            </form>
         </div>
 
-        <button type="submit">Send Message</button>
-    </form>
-</div>
+        <aside class="contact-aside reveal" data-delay="2">
+            <h3>Why partner with SRV?</h3>
+            <p>Every business starts with a dream. SRV empowers yours.</p>
+            <div class="contact-item"><i class="fa-solid fa-box-open"></i><div><small>Products</small><span>Market-ready, high-performance products</span></div></div>
+            <div class="contact-item"><i class="fa-solid fa-truck-fast"></i><div><small>Logistics</small><span>Efficient distribution and delivery support</span></div></div>
+            <div class="contact-item"><i class="fa-solid fa-chart-line"></i><div><small>Margins</small><span>Competitive pricing with strong margins</span></div></div>
+            <div class="contact-item"><i class="fa-solid fa-phone"></i><div><small>Talk to us</small><a href="tel:+919920216620">+91 99202 16620</a></div></div>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

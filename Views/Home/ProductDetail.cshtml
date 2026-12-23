@@ -1,0 +1,142 @@
+@model SRVIndia.Models.CatalogProduct
+@{
+    ViewData["Title"] = Model.Name;
+    if (!string.IsNullOrWhiteSpace(Model.ShortDescription)) ViewData["Description"] = Model.ShortDescription;
+
+    var featureIcons = new[] { "fa-shield-halved", "fa-gem", "fa-bolt", "fa-fingerprint" };
+    var gallery = new List<string> { Model.MainImage };
+    gallery.AddRange(Model.Images.OrderBy(i => i.SortOrder).Select(i => i.ImagePath));
+
+    var paragraphs = (Model.LongDescription ?? string.Empty)
+        .Replace("\r\n", "\n")
+        .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    var schema = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org/",
+        ["@type"] = "Product",
+        ["name"] = "SRV India " + Model.Name,
+        ["image"] = Model.MainImage,
+        ["description"] = Model.ShortDescription ?? Model.Subtitle ?? Model.Name,
+        ["category"] = Model.Category,
+        ["brand"] = new Dictionary<string, string> { ["@type"] = "Brand", ["name"] = "SRV India" }
+    });
+}
+
+<!-- ===================== BREADCRUMB ===================== -->
+<section class="breadcrumb-section">
+    <div class="wrapper">
+        <nav class="breadcrumb" aria-label="breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <a asp-controller="Home" asp-action="Index">Products</a>
+            <strong>@Model.Name</strong>
+        </nav>
+    </div>
+</section>
+
+<!-- ===================== PRODUCT HERO ===================== -->
+<section class="product-detail-section">
+    <div class="wrapper">
+        <div class="product-detail-page">
+            <div class="product-image-area" aria-label="Product image">
+                <figure class="main-product-image">
+                    <img id="mainImage" src="@Model.MainImage" alt="SRV India @Model.Name" />
+                </figure>
+                @if (gallery.Count > 1)
+                {
+                    <div class="product-thumbs" role="list">
+                        @for (var i = 0; i < gallery.Count; i++)
+                        {
+                            <img class="product-thumb @(i == 0 ? "active" : null)" src="@gallery[i]" alt="@Model.Name image @(i + 1)"
+                                 role="listitem" tabindex="0" loading="lazy" />
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="product-info-area">
+                <h1>SRV - @Model.Name<br /><partial name="_StockStatus" model="Model.StockStatus" /></h1>
+                @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+                {
+                    <h2>@Model.Subtitle</h2>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+                {
+                    <p class="product-short-desc">@Model.ShortDescription</p>
+                }
+
+                @if (Model.Features.Any())
+                {
+                    <div class="product-features" aria-label="Product features">
+                        @{ var fi = 0; }
+                        @foreach (var f in Model.Features.OrderBy(f => f.SortOrder))
+                        {
+                            <div class="feature-box">
+                                <div class="feature-icon" aria-hidden="true"><i class="fa-solid @featureIcons[fi++ % featureIcons.Length]"></i></div>
+                                <div>
+                                    <h3>@f.Title</h3>
+                                    @if (!string.IsNullOrWhiteSpace(f.Description))
+                                    {
+                                        <p>@f.Description</p>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="product-buttons" aria-label="Actions">
+                    <a asp-controller="Home" asp-action="DistributorForm" class="primary-btn">
+                        <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                        <span>Become a Dealer</span>
+                    </a>
+                    <a asp-controller="Home" asp-action="ContactUs" class="secondary-btn">
+                        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                        <span>Enquire Now</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (paragraphs.Length > 0)
+{
+    <!-- ===================== OVERVIEW ===================== -->
+    <section class="tab-panel active">
+        <div class="wrapper">
+            <div class="content-flex">
+                <div class="content-text">
+                    <h3>@(string.IsNullOrWhiteSpace(Model.SectionTitle) ? Model.Name : Model.SectionTitle)</h3>
+                    @foreach (var para in paragraphs)
+                    {
+                        <p>@para</p>
+                    }
+                </div>
+                <div class="content-image" aria-label="Product detail image">
+                    <img src="@(gallery.Count > 1 ? gallery[1] : Model.MainImage)" alt="SRV India @Model.Name detail" loading="lazy" />
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<script type="application/ld+json">@Html.Raw(schema)</script>
+
+@section Scripts {
+    <script>
+        (function () {
+            var main = document.getElementById('mainImage');
+            var thumbs = document.querySelectorAll('.product-thumb');
+            thumbs.forEach(function (t) {
+                function activate() {
+                    thumbs.forEach(function (x) { x.classList.remove('active'); });
+                    t.classList.add('active');
+                    main.src = t.src;
+                }
+                t.addEventListener('click', activate);
+                t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } });
+            });
+        })();
+    </script>
+}

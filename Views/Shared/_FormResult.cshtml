@@ -1,0 +1,28 @@
+@* Shows the outcome of a public form submission (contact / distributor).
+   Success comes from TempData after a redirect; errors come from ViewData when the form is redisplayed. *@
+@{
+    var success = TempData["FormSuccess"] as string;
+    var error = ViewData["FormError"] as string;
+}
+@if (!string.IsNullOrEmpty(success))
+{
+    <div class="form-result success" role="status" data-autoscroll>
+        <span class="form-result-icon"><i class="fa-solid fa-circle-check"></i></span>
+        <div>
+            <strong>Submitted successfully</strong>
+            <p>@success</p>
+        </div>
+        <button type="button" class="form-result-close" aria-label="Dismiss" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+}
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="form-result error" role="alert" data-autoscroll>
+        <span class="form-result-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+        <div>
+            <strong>Not submitted</strong>
+            <p>@error</p>
+        </div>
+        <button type="button" class="form-result-close" aria-label="Dismiss" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+}

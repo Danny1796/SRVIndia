@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using SRVIndia.Models;
+using SRVIndia.Services;
 
 namespace SRVIndia.Controllers
 {
@@ -9,16 +9,35 @@ namespace SRVIndia.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly ApplicationDbContext _context;
+        private readonly ICatalogService _catalog;
 
-        public HomeController(ILogger<HomeController> logger, ApplicationDbContext context)
+        private const string FormSuccessKey = "FormSuccess";
+        private const string FormErrorKey = "FormError";
+
+        public HomeController(ILogger<HomeController> logger, ApplicationDbContext context, ICatalogService catalog)
         {
             _logger = logger;
             _context = context;
+            _catalog = catalog;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var model = new HomeIndexViewModel
+            {
+                Banners = await _catalog.GetBannersAsync(),
+                Products = await _catalog.GetActiveProductsAsync(),
+                BuiltInStock = await _catalog.GetBuiltInStockAsync()
+            };
+            return View(model);
+        }
+
+        // GET: /Home/ProductDetail/5 — products added from the admin panel
+        public async Task<IActionResult> ProductDetail(int id)
+        {
+            var product = await _catalog.GetActiveProductAsync(id);
+            if (product == null) return NotFound();
+            return View(product);
         }
 
         public IActionResult AboutUs()
@@ -168,13 +187,19 @@ namespace SRVIndia.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DistributorForm(Distributor distributor)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+            {
+                // Show the form again with the user's data and the field messages
+                ViewData[FormErrorKey] = "Please correct the highlighted fields and try again.";
+                return View(distributor);
+            }
+
             {
                 Enquiries enquiry = new Enquiries
                 {
                     IsReply = false, // Default value for new enquiries
                     CreatedAt = DateTime.Now,
-                    PersonName = (distributor.FirstName + distributor.LastName),
+                    PersonName = $"{distributor.FirstName} {distributor.LastName}".Trim(),
                     UserEmail = distributor.Email,
                     MobileNo = distributor.Mobile,
                     States = distributor.State,
@@ -185,22 +210,20 @@ namespace SRVIndia.Controllers
 
                 try
                 {
-                    // 1. Add the object to the context
                     _context.Add(enquiry);
-
-                    // 2. Push changes to the SQL Database
                     await _context.SaveChangesAsync();
 
-                    // Redirect to a 'Success' page or Home
-                    return RedirectToAction("Index", "Home");
+                    // Post/Redirect/Get: show the confirmation on a fresh, empty form
+                    TempData[FormSuccessKey] = $"Thank you, {distributor.FirstName}! Your distributor application has been received. Our team will contact you shortly.";
+                    return RedirectToAction(nameof(DistributorForm));
                 }
                 catch (Exception ex)
                 {
-                    throw;
+                    _logger.LogError(ex, "Saving distributor application failed.");
+                    ViewData[FormErrorKey] = "Sorry, we couldn't submit your application right now. Please try again in a moment, or call us on +91 99202 16620.";
+                    return View(distributor);
                 }
             }
-            // If validation fails, return the user to the form with their data
-            return View("Index", "Home");
         }
 
         public IActionResult Culture()
@@ -227,10 +250,6 @@ namespace SRVIndia.Controllers
         {
             return View();
         }
-        public IActionResult Machine()
-        {
-            return View();
-        }
         public IActionResult EWaste()
         {
             return View();
@@ -249,22 +268,35 @@ namespace SRVIndia.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveEnquiry(Enquiries enquiry)
         {
-            if (ModelState.IsValid)
+            if (string.IsNullOrWhiteSpace(enquiry.PersonName))
+                ModelState.AddModelError(nameof(enquiry.PersonName), "Please enter your name.");
+            if (string.IsNullOrWhiteSpace(enquiry.MobileNo) && string.IsNullOrWhiteSpace(enquiry.UserEmail))
+                ModelState.AddModelError(nameof(enquiry.MobileNo), "Please enter a mobile number or email so we can reply.");
+
+            if (!ModelState.IsValid)
             {
-                enquiry.IsReply = false; // Default value for new enquiries
-                enquiry.CreatedAt = DateTime.Now;
-                // 1. Add the object to the context
-                _context.Add(enquiry);
-
-                // 2. Push changes to the SQL Database
-                await _context.SaveChangesAsync();
-
-                // Redirect to a 'Success' page or Home
-                return RedirectToAction("Index", "Home");
+                ViewData[FormErrorKey] = "Please correct the highlighted fields and try again.";
+                return View("ContactUs", enquiry);
             }
 
-            // If validation fails, return the user to the form with their data
-            return View("ContactUs");
+            try
+            {
+                enquiry.Id = 0;
+                enquiry.IsReply = false; // Default value for new enquiries
+                enquiry.CreatedAt = DateTime.Now;
+                _context.Add(enquiry);
+                await _context.SaveChangesAsync();
+
+                // Post/Redirect/Get: show the confirmation on a fresh, empty form
+                TempData[FormSuccessKey] = $"Thank you{(string.IsNullOrWhiteSpace(enquiry.PersonName) ? "" : ", " + enquiry.PersonName.Trim())}! Your enquiry has been sent. Our team will get back to you shortly.";
+                return RedirectToAction(nameof(ContactUs));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Saving contact enquiry failed.");
+                ViewData[FormErrorKey] = "Sorry, we couldn't send your enquiry right now. Please try again in a moment, or reach us on WhatsApp at +91 99202 16620.";
+                return View("ContactUs", enquiry);
+            }
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

@@ -46,17 +46,29 @@
     var newest = adminList.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id).Take(8).ToList();
     var newestIds = newest.Select(p => p.Id).ToHashSet();
 
-    var groups = new List<(string Id, string Title, string Icon, List<HomeCard> Cards)>
+    var groups = new List<(string Id, string Lead, string Title, List<HomeCard> Cards)>
     {
-        ("new", "Newly added", "fa-bolt", newest.Select(p => FromAdmin(p, "New")).ToList()),
-        ("star", "Star products", "fa-star",
+        ("new", "Newly", "Added", newest.Select(p => FromAdmin(p, "New")).ToList()),
+        ("star", "Explore", "Star Products",
             adminList.Where(p => p.IsFeatured).Select(p => FromAdmin(p, "Star"))
                 .Concat(builtIn.Where(b => b.Star).Select(b => b.Card)).ToList()),
-        ("more", "More from SRV", "fa-layer-group",
+        ("more", "More", "From SRV",
             adminList.Where(p => !p.IsFeatured && !newestIds.Contains(p.Id)).Select(p => FromAdmin(p, ""))
                 .Concat(builtIn.Where(b => !b.Star).Select(b => b.Card)).ToList())
     };
     groups.RemoveAll(g => g.Cards.Count == 0);
+    // "Shop by categories" row; each tile opens that category's lead product page.
+    var categories = new[]
+    {
+        (Name: "Screen Protector", Img: "~/images/Products/ULTRA GUARDnew.png",               Action: "UltraGuard", Opaque: true),
+        (Name: "Hydrogel Film",    Img: "~/images/Products/H HD Clear.PNG",                   Action: "HHDClear", Opaque: false),
+        (Name: "Cutting Machine",  Img: "~/images/Products/srvmachine.png",                   Action: "Kinetic", Opaque: false),
+        (Name: "Camera Lens",      Img: "~/images/Products/iP caMEra leNSe.png",              Action: "IpcaMeraLense", Opaque: true),
+        (Name: "Back Skin",        Img: "~/images/Products/ORIGINAL LEATHER.png",             Action: "OriginalLether", Opaque: true),
+        (Name: "Nano Film",        Img: "~/images/Products/NanoGuard.PNG",                    Action: "NanoMatt", Opaque: false),
+        (Name: "Anti-Slip Pad",    Img: "~/images/Products/ANTI-SLIP PAD.PNG",                Action: "Antislippad", Opaque: false)
+    };
+
     var posts = new[]
     {
         new { Title = "Power Of Dream", Img = "~/images/About/opt/slidenew1srv.jpg", Meta = "Brand story",
@@ -95,34 +107,54 @@
     </div>
 </section>
 
-<!-- ===================== TRUST STRIP ===================== -->
-<section class="trust-strip" aria-label="Why SRV">
+<!-- ===================== BRAND INTRO ===================== -->
+<section class="section">
+    <div class="srv-container intro-row">
+        <h2 class="reveal">Protect More With <img src="~/images/About/logore.png" alt="SRV - Power Of Dream" width="1925" height="543" /></h2>
+        <div class="reveal" data-delay="1">
+            <p>
+                At <strong>SRV India</strong>, protection is engineered for every screen. From anti-static tempered glass and
+                self-healing hydrogel films to camera lens guards and precision cutting machines, every SRV product is built to
+                fit perfectly and last longer.
+            </p>
+            <div class="btn-row">
+                <a class="btn btn-outline" asp-controller="Home" asp-action="AboutUs">Our Story <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="btn btn-outline" asp-controller="Home" asp-action="DistributorForm">Bulk & dealer enquiry <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== SHOP BY CATEGORIES ===================== -->
+<section aria-labelledby="catTitle">
     <div class="srv-container">
-        <div class="trust-item"><i class="fa-solid fa-shield-halved"></i><div><strong>9H Hardness</strong><span>Military-grade protection</span></div></div>
-        <div class="trust-item"><i class="fa-solid fa-industry"></i><div><strong>Make in India</strong><span>Made for the world</span></div></div>
-        <div class="trust-item"><i class="fa-solid fa-truck-fast"></i><div><strong>Pan-India Supply</strong><span>Fast, reliable delivery</span></div></div>
-        <div class="trust-item"><i class="fa-solid fa-handshake"></i><div><strong>Dealer Support</strong><span>Strong margins & service</span></div></div>
+        <h2 class="cat-title" id="catTitle"><span class="light">Shop</span> by Categories</h2>
+        <div class="swiper cat-swiper">
+            <div class="swiper-wrapper">
+                @foreach (var c in categories)
+                {
+                    <div class="swiper-slide">
+                        <a class="cat-item" asp-controller="Home" asp-action="@c.Action">
+                            <div class="cat-item-media"><img src="@Url.Content(c.Img)" class="@(c.Opaque ? "is-opaque" : null)" alt="" loading="lazy" decoding="async" /></div>
+                            <span>@c.Name</span>
+                        </a>
+                    </div>
+                }
+            </div>
+            <div class="swiper-pagination"></div>
+        </div>
     </div>
 </section>
 
 <!-- ===================== PRODUCTS ===================== -->
 <section class="section">
     <div class="srv-container">
-        <div class="section-head-row">
-            <div class="section-head reveal">
-                <span class="eyebrow">SRV Products</span>
-                <h2>Protection engineered for every screen</h2>
-                <p>From anti-static tempered glass to self-healing hydrogel films, every SRV product is built to fit perfectly and last longer.</p>
-            </div>
-            <a class="btn btn-outline reveal" asp-controller="Home" asp-action="DistributorForm">Bulk & dealer enquiry <i class="fa-solid fa-arrow-right"></i></a>
-        </div>
-
         @foreach (var g in groups)
         {
             var gridId = "products-" + g.Id;
             <div class="product-group">
                 <div class="product-group-head reveal">
-                    <h3><i class="fa-solid @g.Icon" aria-hidden="true"></i> @g.Title <span class="count">(@g.Cards.Count)</span></h3>
+                    <h2><span><span class="light">@g.Lead</span> @g.Title</span> <span class="count">(@g.Cards.Count)</span></h2>
                     @if (g.Cards.Count > 2)
                     {
                         <button type="button" class="btn btn-outline btn-sm product-group-more" data-show-all="@gridId" aria-controls="@gridId" aria-expanded="false">
@@ -145,14 +177,16 @@
                             {
                                 <span class="pill p-card-tag">@p.Badge</span>
                             }
+                            else
+                            {
+                                <span class="pill p-card-tag">SRV</span>
+                            }
+                            <h3>@p.Name</h3>
                             <div class="p-card-media">
                                 <img src="@Url.Content(p.Img)" alt="SRV @p.Name" loading="lazy" decoding="async" width="600" height="600" />
                             </div>
-                            <div class="p-card-body">
-                                <h3>@p.Name</h3>
-                                <p>@p.Tag</p>
-                                <span class="p-card-cta">View details <i class="fa-solid fa-arrow-right"></i></span>
-                            </div>
+                            <div class="p-card-spec">@p.Tag</div>
+                            <span class="p-card-cta" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
                         </a>
                     }
                 </div>
@@ -190,7 +224,7 @@
             </div>
         </div>
         <div class="spotlight-media reveal" data-delay="2">
-            <img src="~/images/Products/KINETIC.png" alt="SRV Kinetic screen protector cutting machine" loading="lazy" decoding="async" width="1081" height="1081" />
+            <img src="~/images/Products/srvmachine.png" alt="SRV Kinetic screen protector cutting machine" loading="lazy" decoding="async" width="960" height="540" />
         </div>
     </div>
 </section>
@@ -222,6 +256,26 @@
     </div>
 </section>
 
+<!-- ===================== MARQUEE ===================== -->
+<div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+        @for (var i = 0; i < 8; i++)
+        {
+            <span>Power Of Dream</span>
+        }
+    </div>
+</div>
+
+<!-- ===================== TRUST STRIP ===================== -->
+<section class="trust-strip" aria-label="Why SRV">
+    <div class="srv-container">
+        <div class="trust-item"><i class="fa-solid fa-shield-halved"></i><div><strong>9H Hardness</strong><span>Military-grade protection</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-industry"></i><div><strong>Make in India</strong><span>Made for the world</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-truck-fast"></i><div><strong>Pan-India Supply</strong><span>Fast, reliable delivery</span></div></div>
+        <div class="trust-item"><i class="fa-solid fa-handshake"></i><div><strong>Dealer Support</strong><span>Strong margins & service</span></div></div>
+    </div>
+</section>
+
 <!-- ===================== BRAND BAND ===================== -->
 <section class="brand-band">
     <div class="srv-container">
@@ -242,8 +296,7 @@
     <div class="srv-container">
         <div class="section-head-row">
             <div class="section-head reveal">
-                <span class="eyebrow">Recent posts</span>
-                <h2>News & stories from SRV</h2>
+                <h2><span class="light">News & Stories</span> From SRV</h2>
             </div>
             <a class="btn btn-outline reveal" asp-controller="Home" asp-action="News">All news <i class="fa-solid fa-arrow-right"></i></a>
         </div>
@@ -287,9 +340,17 @@
         new Swiper('.srv-hero-swiper', {
             loop: true,
             speed: 700,
+            spaceBetween: 30,
             autoplay: { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true },
             pagination: { el: '.srv-hero-swiper .swiper-pagination', clickable: true },
             navigation: { nextEl: '.srv-hero-swiper .swiper-button-next', prevEl: '.srv-hero-swiper .swiper-button-prev' }
+        });
+
+        new Swiper('.cat-swiper', {
+            slidesPerView: 2.2,
+            spaceBetween: 18,
+            pagination: { el: '.cat-swiper .swiper-pagination', clickable: true },
+            breakpoints: { 681: { slidesPerView: 3, spaceBetween: 24 }, 1081: { slidesPerView: 4, spaceBetween: 30 } }
         });
 
         // Product groups: one row first, "Show all" reveals the rest.
